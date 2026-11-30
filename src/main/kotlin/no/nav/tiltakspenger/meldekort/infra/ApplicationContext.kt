@@ -39,11 +39,10 @@ import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortPostgresRepo
 import no.nav.tiltakspenger.meldekort.meldekort.korrigering.KorrigerMeldekortService
 import no.nav.tiltakspenger.meldekort.meldeperiode.MeldeperiodeRepo
 import no.nav.tiltakspenger.meldekort.meldeperiode.infra.MeldeperiodePostgresRepo
-import no.nav.tiltakspenger.meldekort.microfrontend.AktiverMicrofrontendJob
 import no.nav.tiltakspenger.meldekort.microfrontend.HentMeldekortInfoForMicrofrontendService
-import no.nav.tiltakspenger.meldekort.microfrontend.InaktiverMicrofrontendJob
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendRepo
 import no.nav.tiltakspenger.meldekort.microfrontend.TmsMikrofrontendClient
+import no.nav.tiltakspenger.meldekort.microfrontend.VurderMicrofrontendJobb
 import no.nav.tiltakspenger.meldekort.microfrontend.infra.kafka.TmsMikrofrontendKafkaProducer
 import no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPostgresRepo
 import no.nav.tiltakspenger.meldekort.mottak.MottakFraSaksbehandlingService
@@ -197,6 +196,7 @@ open class ApplicationContext(
             meldekortRepo = meldekortRepo,
             meldeperiodeRepo = meldeperiodeRepo,
             sakVarselRepo = sakVarselRepo,
+            microfrontendRepo = microfrontendRepo,
             sessionFactory = sessionFactory,
             clock = clock,
         )
@@ -370,6 +370,7 @@ open class ApplicationContext(
             meldeperiodeRepo = meldeperiodeRepo,
             meldekortRepo = meldekortRepo,
             sakVarselRepo = sakVarselRepo,
+            microfrontendRepo = microfrontendRepo,
             mottakRepo = mottakRepo,
             sessionFactory = sessionFactory,
             logger = mottakFraSaksbehandlingLogger,
@@ -402,23 +403,13 @@ open class ApplicationContext(
     open val microfrontendRoutesLogger: KLogger =
         KotlinLogging.logger("no.nav.tiltakspenger.meldekort.microfrontend.infra.routes.MicrofrontendRoutesKt")
 
-    open val aktiverMicrofrontendJobLogger: KLogger = KotlinLogging.logger(AktiverMicrofrontendJob::class.java.name)
+    open val vurderMicrofrontendJobbLogger: KLogger = KotlinLogging.logger(VurderMicrofrontendJobb::class.java.name)
 
-    open val aktiverMicrofrontendJob: AktiverMicrofrontendJob by lazy {
-        AktiverMicrofrontendJob(
+    open val vurderMicrofrontendJobb: VurderMicrofrontendJobb by lazy {
+        VurderMicrofrontendJobb(
             microfrontendRepo = microfrontendRepo,
             tmsMikrofrontendClient = tmsMikrofrontendClient,
-            log = aktiverMicrofrontendJobLogger,
-        )
-    }
-
-    open val inaktiverMicrofrontendJobLogger: KLogger = KotlinLogging.logger(InaktiverMicrofrontendJob::class.java.name)
-
-    open val inaktiverMicrofrontendJob: InaktiverMicrofrontendJob by lazy {
-        InaktiverMicrofrontendJob(
-            microfrontendRepo = microfrontendRepo,
-            tmsMikrofrontendClient = tmsMikrofrontendClient,
-            log = inaktiverMicrofrontendJobLogger,
+            log = vurderMicrofrontendJobbLogger,
         )
     }
 }

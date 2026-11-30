@@ -52,7 +52,7 @@ class LagreMeldekortFraBrukerServiceTest {
 
     @Test
     fun `Lagrer innsendt meldekort gjennom hele tjenesten mot ekte database`() {
-        withTestApplicationContextAndPostgres(clock = tikkendeKlokke1mars2025()) { tac ->
+        withTestApplicationContextAndPostgres(clock = tikkendeKlokke1mars2025(), runIsolated = true) { tac ->
             val meldekort = tac.lagMeldekort(
                 ObjectMother.meldeperiode(periode = gyldigPeriode, opprettet = nå(tac.clock)),
                 locale = "en",
@@ -96,6 +96,7 @@ class LagreMeldekortFraBrukerServiceTest {
                 meldekortRepo = racendeMeldekortRepo,
                 meldeperiodeRepo = tac.meldeperiodeRepo,
                 sakVarselRepo = tac.sakVarselRepo,
+                microfrontendRepo = tac.microfrontendRepo,
                 sessionFactory = tac.sessionFactory,
                 clock = tac.clock,
             )
@@ -133,6 +134,7 @@ class LagreMeldekortFraBrukerServiceTest {
                 meldekortRepo = racendeMeldekortRepo,
                 meldeperiodeRepo = tac.meldeperiodeRepo,
                 sakVarselRepo = tac.sakVarselRepo,
+                microfrontendRepo = tac.microfrontendRepo,
                 sessionFactory = tac.sessionFactory,
                 clock = tac.clock,
             )
@@ -174,6 +176,7 @@ class LagreMeldekortFraBrukerServiceTest {
                 meldekortRepo = racendeMeldekortRepo,
                 meldeperiodeRepo = tac.meldeperiodeRepo,
                 sakVarselRepo = tac.sakVarselRepo,
+                microfrontendRepo = tac.microfrontendRepo,
                 sessionFactory = tac.sessionFactory,
                 clock = tac.clock,
             )
@@ -205,6 +208,7 @@ class LagreMeldekortFraBrukerServiceTest {
                 meldekortRepo = racendeMeldekortRepo,
                 meldeperiodeRepo = tac.meldeperiodeRepo,
                 sakVarselRepo = tac.sakVarselRepo,
+                microfrontendRepo = tac.microfrontendRepo,
                 sessionFactory = tac.sessionFactory,
                 clock = tac.clock,
             )

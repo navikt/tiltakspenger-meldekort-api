@@ -11,6 +11,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.MeldekortRepo
 import no.nav.tiltakspenger.meldekort.meldekort.tilOppdatertMeldekort
 import no.nav.tiltakspenger.meldekort.meldeperiode.Meldeperiode
 import no.nav.tiltakspenger.meldekort.meldeperiode.MeldeperiodeRepo
+import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendRepo
 import no.nav.tiltakspenger.meldekort.sak.SakRepo
 import no.nav.tiltakspenger.meldekort.varsler.SakVarselRepo
 
@@ -24,6 +25,7 @@ class MottakFraSaksbehandlingService(
     private val meldeperiodeRepo: MeldeperiodeRepo,
     private val meldekortRepo: MeldekortRepo,
     private val sakVarselRepo: SakVarselRepo,
+    private val microfrontendRepo: MicrofrontendRepo,
     private val mottakRepo: MottakRepo,
     private val sessionFactory: SessionFactory,
     private val logger: KLogger,
@@ -88,6 +90,8 @@ class MottakFraSaksbehandlingService(
                         throw RuntimeException("Feil under lagring av meldekortvedtak ${vedtak.id}", it)
                     }
                 }
+                // Både meldeperioder og meldekortvedtak kan endre om kortet på «Min side» skal vises.
+                microfrontendRepo.flaggForMicrofrontendvurdering(sakId, tx)
             }
         }.onLeft {
             logger.error(it) { "Feil under lagring av sak eller meldeperioder for $sakId. finnesEksisterendeSak: ${eksisterendeSak != null}" }

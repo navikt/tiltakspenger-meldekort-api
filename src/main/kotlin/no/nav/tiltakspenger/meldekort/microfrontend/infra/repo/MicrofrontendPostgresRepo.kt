@@ -13,6 +13,7 @@ import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendMeldekortInfo
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendRepo
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendSak
 import java.time.Clock
+import java.time.Instant
 
 class MicrofrontendPostgresRepo(
     private val sessionFactory: PostgresSessionFactory,
@@ -40,44 +41,78 @@ class MicrofrontendPostgresRepo(
         Unit
     }.mapLeft { MicrofrontendFeil.DatabaseFeil(it) }
 
+    override fun flaggForMicrofrontendvurdering(sakId: SakId, sessionContext: SessionContext?) {
+        sessionFactory.withSession(sessionContext) { session ->
+            session.run(
+                sqlQuery(
+                    // clock_timestamp() gir ny verdi per kall, også innen samme transaksjon, slik at den optimistiske låsen i markerMicrofrontendVurdert oppdager samtidige flagginger.
+                    """
+                    UPDATE sak
+                    SET skal_vurdere_microfrontend = true,
+                        microfrontend_sist_flagget_tidspunkt = clock_timestamp()
+                    WHERE id = :id
+                    """,
+                    "id" to sakId.toString(),
+                ).asUpdate,
+            )
+        }
+    }
+
     /**
-     * En sak skal aktiveres når den ikke allerede er aktiv og bruker har en meldeperiodekjede som mangler innsending (se [HAR_KJEDE_SOM_MANGLER_INNSENDING]).
+     * Sorteringen gir «først flagget, først vurdert», slik at ingen sak sulter.
+     * NULLS FIRST plukker opp saker som ble flagget av migreringen uten tidspunkt.
      */
-    override fun hentSakerHvorMicrofrontendSkalAktiveres(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> = Either.catch {
+    override fun hentSakerSomSkalVurdereMicrofrontend(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> = Either.catch {
         sessionFactory.withSession(sessionContext) { session ->
             session.run(
                 sqlQuery(
                     """
-                        SELECT s.id, s.fnr
-                        FROM sak s
-                        WHERE s.microfrontend_status <> '${MicrofrontendStatusDb.AKTIV}'
-                          AND EXISTS ($HAR_KJEDE_SOM_MANGLER_INNSENDING)
-                        LIMIT :limit;
-                    """.trimIndent(),
+                    SELECT id, fnr, microfrontend_status, microfrontend_sist_flagget_tidspunkt
+                    FROM sak
+                    WHERE skal_vurdere_microfrontend = true
+                    ORDER BY microfrontend_sist_flagget_tidspunkt NULLS FIRST, id
+                    LIMIT :limit
+                    """,
                     "limit" to limit,
                 ).map { row -> fromRow(row) }.asList,
             )
         }
     }.mapLeft { MicrofrontendFeil.DatabaseFeil(it) }
 
-    /**
-     * En sak skal inaktiveres når den ikke allerede er inaktiv og bruker ikke (lenger) har en meldeperiodekjede som mangler innsending (se [HAR_KJEDE_SOM_MANGLER_INNSENDING]).
-     */
-    override fun hentSakerHvorMicrofrontendSkalInaktiveres(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> = Either.catch {
+    override fun harKjedeSomManglerInnsending(sakId: SakId, sessionContext: SessionContext?): Either<MicrofrontendFeil, Boolean> = Either.catch {
         sessionFactory.withSession(sessionContext) { session ->
             session.run(
                 sqlQuery(
+                    "SELECT EXISTS ($HAR_KJEDE_SOM_MANGLER_INNSENDING) AS har_kjede",
+                    "sak_id" to sakId.toString(),
+                ).map { row -> row.boolean("har_kjede") }.asSingle,
+            )!!
+        }
+    }.mapLeft { MicrofrontendFeil.DatabaseFeil(it) }
+
+    override fun markerMicrofrontendVurdert(
+        sakId: SakId,
+        sistFlaggetTidspunktVedLesing: Instant?,
+        sessionContext: SessionContext?,
+    ): Either<MicrofrontendFeil, Unit> = Either.catch {
+        sessionFactory.withSession(sessionContext) { session ->
+            session.run(
+                sqlQuery(
+                    // Optimistisk lås: flagget fjernes kun hvis saken ikke er flagget på nytt siden jobben leste den.
+                    // IS NOT DISTINCT FROM håndterer NULL, som er verdien for saker flagget av migreringen.
+                    // Treffer vi 0 rader blir flagget stående, og saken vurderes på nytt med oppdatert datagrunnlag ved neste kjøring.
                     """
-                        SELECT s.id, s.fnr
-                        FROM sak s
-                        WHERE s.microfrontend_status <> '${MicrofrontendStatusDb.INAKTIV}'
-                          AND NOT EXISTS ($HAR_KJEDE_SOM_MANGLER_INNSENDING)
-                        LIMIT :limit;
-                    """.trimIndent(),
-                    "limit" to limit,
-                ).map { row -> fromRow(row) }.asList,
+                    UPDATE sak
+                    SET skal_vurdere_microfrontend = false
+                    WHERE id = :id
+                      AND microfrontend_sist_flagget_tidspunkt IS NOT DISTINCT FROM :sist_flagget_tidspunkt
+                    """,
+                    "id" to sakId.toString(),
+                    "sist_flagget_tidspunkt" to sistFlaggetTidspunktVedLesing,
+                ).asUpdate,
             )
         }
+        Unit
     }.mapLeft { MicrofrontendFeil.DatabaseFeil(it) }
 
     /**
@@ -140,7 +175,7 @@ class MicrofrontendPostgresRepo(
 
     companion object {
         /**
-         * EXISTS/NOT EXISTS-predikat som er sant når en sak fortsatt har en meldeperiodekjede som "mangler innsending", dvs. en åpen meldekort-oppgave brukeren bør gjøre noe med.
+         * EXISTS-predikat som er sant når saken `:sak_id` fortsatt har en meldeperiodekjede som "mangler innsending", dvs. en åpen meldekort-oppgave brukeren bør gjøre noe med.
          *
          * Dette speiler bevisst varsler-pakken sin [no.nav.tiltakspenger.meldekort.varsler.infra.VarselMeldekortPostgresRepo.hentFørsteKjedeSomManglerInnsending], slik at microfrontend-kortet og meldekort-varslene (som vises nær hverandre på «Min side») henger sammen.
          * En kjede mangler innsending når den *siste versjonen* av kjeden:
@@ -158,7 +193,7 @@ class MicrofrontendPostgresRepo(
             """
             SELECT 1
             FROM meldeperiode m
-            WHERE m.sak_id = s.id
+            WHERE m.sak_id = :sak_id
               AND NOT EXISTS (
                   SELECT 1
                   FROM meldeperiode nyere
@@ -186,6 +221,12 @@ class MicrofrontendPostgresRepo(
         private fun fromRow(row: Row): MicrofrontendSak = MicrofrontendSak(
             sakId = SakId.fromString(row.string("id")),
             fnr = Fnr.fromString(row.string("fnr")),
+            aktiv = when (MicrofrontendStatusDb.valueOf(row.string("microfrontend_status"))) {
+                MicrofrontendStatusDb.UBEHANDLET -> null
+                MicrofrontendStatusDb.AKTIV -> true
+                MicrofrontendStatusDb.INAKTIV -> false
+            },
+            sistFlaggetTidspunkt = row.instantOrNull("microfrontend_sist_flagget_tidspunkt"),
         )
     }
 }

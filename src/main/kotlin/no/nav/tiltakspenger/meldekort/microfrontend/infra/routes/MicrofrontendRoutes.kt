@@ -22,7 +22,8 @@ import no.nav.tiltakspenger.meldekort.microfrontend.HentMeldekortInfoForMicrofro
  * ## Hvordan microfrontend skrus av og på
  *
  * Microfrontenden er meldekort-boksen på «Min side» (nav.no).
- * På/av-toggelen styres ikke av denne routen, men av to periodiske jobber ([no.nav.tiltakspenger.meldekort.microfrontend.AktiverMicrofrontendJob] / [no.nav.tiltakspenger.meldekort.microfrontend.InaktiverMicrofrontendJob]) som melder av/på mot Team Min Side (TMS) og setter sak-status `UBEHANDLET`/`AKTIV`/`INAKTIV` ([no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendStatusDb]) så vi ikke melder det samme om igjen.
+ * På/av-toggelen styres ikke av denne routen, men av den periodiske jobben [no.nav.tiltakspenger.meldekort.microfrontend.VurderMicrofrontendJobb], som melder av/på mot Team Min Side (TMS) og setter sak-status `UBEHANDLET`/`AKTIV`/`INAKTIV` ([no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendStatusDb]) så vi ikke melder det samme om igjen.
+ * Jobben vurderer kun saker som er flagget av mottak av meldeperioder og meldekortvedtak eller av brukers innsending, siden det bare er da vurderingen kan endre seg.
  *
  * En sak skal vises (aktiveres) hvis den har minst én meldeperiodekjede som «mangler innsending», ellers skjules den (inaktiveres).
  * Kriteriet er bevisst likt varsler-pakken (se [no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPostgresRepo] `HAR_KJEDE_SOM_MANGLER_INNSENDING`), slik at kort og varsler henger sammen.

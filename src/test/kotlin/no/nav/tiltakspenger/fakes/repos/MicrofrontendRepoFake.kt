@@ -10,9 +10,10 @@ import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendFeil
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendMeldekortInfo
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendRepo
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendSak
+import java.time.Instant
 
 /**
- * Test-double for in-memory-kontekst (uten ekte Postgres): statusoppdatering er no-op, og lesespørringene returnerer [MicrofrontendFeil.DatabaseFeil] slik at feilhåndteringen i lagene over kan testes uten en ekte databasefeil.
+ * Test-double for in-memory-kontekst (uten ekte Postgres): skrivingene er no-op, og lesespørringene returnerer [MicrofrontendFeil.DatabaseFeil] slik at feilhåndteringen i lagene over kan testes uten en ekte databasefeil.
  * De faktiske spørringene dekkes av tester mot ekte Postgres.
  */
 class MicrofrontendRepoFake : MicrofrontendRepo {
@@ -21,24 +22,26 @@ class MicrofrontendRepoFake : MicrofrontendRepo {
         return Unit.right()
     }
 
-    /** Test-double for [no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPostgresRepo.hentSakerHvorMicrofrontendSkalAktiveres]. */
-    override fun hentSakerHvorMicrofrontendSkalAktiveres(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> {
-        // Aggregerte spørringer testes mot ekte Postgres.
-        // In-memory returnerer en feil i stedet for å kaste.
-        return MicrofrontendFeil.DatabaseFeil(NotImplementedError("Microfrontend-spørringene testes mot ekte Postgres, ikke in-memory.")).left()
+    override fun flaggForMicrofrontendvurdering(sakId: SakId, sessionContext: SessionContext?) {
+        // no-op: ingen lesere av flagget i fakes.
     }
 
-    /** Test-double for [no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPostgresRepo.hentSakerHvorMicrofrontendSkalInaktiveres]. */
-    override fun hentSakerHvorMicrofrontendSkalInaktiveres(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> {
-        // Aggregerte spørringer testes mot ekte Postgres.
-        // In-memory returnerer en feil i stedet for å kaste.
-        return MicrofrontendFeil.DatabaseFeil(NotImplementedError("Microfrontend-spørringene testes mot ekte Postgres, ikke in-memory.")).left()
-    }
+    override fun hentSakerSomSkalVurdereMicrofrontend(limit: Int, sessionContext: SessionContext?): Either<MicrofrontendFeil, List<MicrofrontendSak>> =
+        ikkeStøttet()
 
-    /** Test-double for [no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPostgresRepo.hentMeldekortInfo]. */
-    override fun hentMeldekortInfo(fnr: Fnr, sessionContext: SessionContext?): Either<MicrofrontendFeil, MicrofrontendMeldekortInfo> {
-        // Spørringen testes mot ekte Postgres.
-        // In-memory returnerer en feil slik at route-laget sin feilhåndtering (500) kan dekkes uten en ekte databasefeil.
-        return MicrofrontendFeil.DatabaseFeil(NotImplementedError("Microfrontend-spørringene testes mot ekte Postgres, ikke in-memory.")).left()
-    }
+    override fun harKjedeSomManglerInnsending(sakId: SakId, sessionContext: SessionContext?): Either<MicrofrontendFeil, Boolean> =
+        ikkeStøttet()
+
+    override fun markerMicrofrontendVurdert(
+        sakId: SakId,
+        sistFlaggetTidspunktVedLesing: Instant?,
+        sessionContext: SessionContext?,
+    ): Either<MicrofrontendFeil, Unit> = ikkeStøttet()
+
+    /** In-memory returnerer en feil slik at route-laget sin feilhåndtering (500) kan dekkes uten en ekte databasefeil. */
+    override fun hentMeldekortInfo(fnr: Fnr, sessionContext: SessionContext?): Either<MicrofrontendFeil, MicrofrontendMeldekortInfo> =
+        ikkeStøttet()
+
+    private fun <T> ikkeStøttet(): Either<MicrofrontendFeil, T> =
+        MicrofrontendFeil.DatabaseFeil(NotImplementedError("Microfrontend-spørringene testes mot ekte Postgres, ikke in-memory.")).left()
 }
