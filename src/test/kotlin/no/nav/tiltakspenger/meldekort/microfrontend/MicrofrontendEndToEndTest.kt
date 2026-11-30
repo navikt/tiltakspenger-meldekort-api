@@ -3,7 +3,6 @@ package no.nav.tiltakspenger.meldekort.microfrontend
 import arrow.core.right
 import io.kotest.matchers.shouldBe
 import io.ktor.server.testing.ApplicationTestBuilder
-import kotliquery.queryOf
 import no.nav.tiltakspenger.TestApplicationContextMedPostgres
 import no.nav.tiltakspenger.fakes.clients.TmsMikrofrontendClientFake
 import no.nav.tiltakspenger.libs.common.SakId
@@ -22,6 +21,7 @@ import no.nav.tiltakspenger.objectmothers.ObjectMother
 import no.nav.tiltakspenger.objectmothers.ObjectMother.meldeperiodeDto
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -29,11 +29,9 @@ import java.time.LocalDateTime
  * EndToEnd-tester for microfrontend på sak-nivå.
  * All seeding går via [mottaSakRequest] (ytterste nivå, slik som i prod) – vi bygger ikke opp data direkte i basen.
  *
- * Disse testene rører kun én konkret sak (per-sak-jobbene, eller kriterie-sjekk av at nettopp denne saken er med/ikke med i kryss-sak-spørringen) og kjører derfor uten isolasjon.
- * Kriterietestene sjekker bevisst mot saken sin egen id med høy `limit`, slik at resultatet er deterministisk uavhengig av andre saker i basen.
+ * Disse testene rører kun én konkret sak (per-sak-kriteriet [MicrofrontendRepo.harKjedeSomManglerInnsending], flaggingen og aktivering/inaktivering for én bruker) og kjører derfor uten isolasjon.
  *
- * Den aggregerte jobb-oppførselen (aktiver/inaktiver alle, limit, ukjent feil) testes isolert i
- * [MicrofrontendAggregertJobbEndToEndTest].
+ * Jobben som vurderer alle flaggede saker testes isolert i [MicrofrontendAggregertJobbEndToEndTest].
  *
  * Kriteriet speiler bevisst varsler-pakken sin «mangler innsending»-logikk (se [no.nav.tiltakspenger.meldekort.varsler.infra.VarselMeldekortPostgresRepo]): en sak er relevant så lenge den har minst én meldeperiodekjede der *siste versjon* gir rett til å fylle ut og verken bruker eller saksbehandler har sendt inn/behandlet.
  * Det finnes bevisst *ingen* tidsvindu – kortet vises «evig» til oppgaven er løst, akkurat som varslene.
@@ -61,13 +59,13 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
 
-                val resultat = tac.aktiverMicrofrontendJob.aktiverMicrofrontendForBruker(sak.fnr, sak.id)
+                val resultat = tac.vurderMicrofrontendJobb.aktiverMicrofrontendForBruker(sak.fnr, sak.id)
 
                 resultat shouldBe Unit.right()
                 tac.tmsMikrofrontendClient.aktiverte() shouldBe listOf(
                     TmsMikrofrontendClientFake.MicrofrontendBruker(sak.fnr, sak.id),
                 )
-                hentStatus(tac, sak.id) shouldBe MicrofrontendStatusDb.AKTIV
+                tac.hentMicrofrontendTilstand(sak.id).status shouldBe MicrofrontendStatusDb.AKTIV
             }
         }
 
@@ -77,11 +75,11 @@ class MicrofrontendEndToEndTest {
                 val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
                 tac.tmsMikrofrontendClient.kastFeilFor(sak.id)
 
-                val resultat = tac.aktiverMicrofrontendJob.aktiverMicrofrontendForBruker(sak.fnr, sak.id)
+                val resultat = tac.vurderMicrofrontendJobb.aktiverMicrofrontendForBruker(sak.fnr, sak.id)
 
                 resultat.isLeft() shouldBe true
                 tac.tmsMikrofrontendClient.aktiverte() shouldBe emptyList()
-                hentStatus(tac, sak.id) shouldBe MicrofrontendStatusDb.UBEHANDLET
+                tac.hentMicrofrontendTilstand(sak.id).status shouldBe MicrofrontendStatusDb.UBEHANDLET
             }
         }
 
@@ -90,7 +88,7 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
 
@@ -99,17 +97,7 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSak(tac, periode = gammelPeriode, opprettet = gammelOpprettet)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
-            }
-        }
-
-        @Test
-        fun `returneres ikke - allerede aktivert`() {
-            withTestApplicationContextAndPostgres { tac ->
-                val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
-                tac.microfrontendRepo.oppdaterStatusForMicrofrontend(sak.id, aktiv = true).getOrFail()
-
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
 
@@ -123,7 +111,7 @@ class MicrofrontendEndToEndTest {
                     girRett = periode.tilDager().associateWith { false },
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
     }
@@ -136,13 +124,13 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSakUtenRett(tac, periode = periode, opprettet = opprettet)
 
-                val resultat = tac.inaktiverMicrofrontendJob.inaktiverMicrofrontendForBruker(sak.fnr, sak.id)
+                val resultat = tac.vurderMicrofrontendJobb.inaktiverMicrofrontendForBruker(sak.fnr, sak.id)
 
                 resultat shouldBe Unit.right()
                 tac.tmsMikrofrontendClient.inaktiverte() shouldBe listOf(
                     TmsMikrofrontendClientFake.MicrofrontendBruker(sak.fnr, sak.id),
                 )
-                hentStatus(tac, sak.id) shouldBe MicrofrontendStatusDb.INAKTIV
+                tac.hentMicrofrontendTilstand(sak.id).status shouldBe MicrofrontendStatusDb.INAKTIV
             }
         }
 
@@ -152,11 +140,11 @@ class MicrofrontendEndToEndTest {
                 val sak = mottaSakUtenRett(tac, periode = periode, opprettet = opprettet)
                 tac.tmsMikrofrontendClient.kastFeilFor(sak.id)
 
-                val resultat = tac.inaktiverMicrofrontendJob.inaktiverMicrofrontendForBruker(sak.fnr, sak.id)
+                val resultat = tac.vurderMicrofrontendJobb.inaktiverMicrofrontendForBruker(sak.fnr, sak.id)
 
                 resultat.isLeft() shouldBe true
                 tac.tmsMikrofrontendClient.inaktiverte() shouldBe emptyList()
-                hentStatus(tac, sak.id) shouldBe MicrofrontendStatusDb.UBEHANDLET
+                tac.hentMicrofrontendTilstand(sak.id).status shouldBe MicrofrontendStatusDb.UBEHANDLET
             }
         }
 
@@ -165,7 +153,7 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSakUtenRett(tac, periode = periode, opprettet = opprettet)
 
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -174,26 +162,7 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
 
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
-            }
-        }
-
-        @Test
-        fun `returneres ikke - har åpen oppgave selv for en gammel meldeperiode`() {
-            withTestApplicationContextAndPostgres { tac ->
-                val sak = mottaSak(tac, periode = gammelPeriode, opprettet = gammelOpprettet)
-
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
-            }
-        }
-
-        @Test
-        fun `returneres ikke - allerede inaktivert`() {
-            withTestApplicationContextAndPostgres { tac ->
-                val sak = mottaSakUtenRett(tac, periode = periode, opprettet = opprettet)
-                tac.microfrontendRepo.oppdaterStatusForMicrofrontend(sak.id, aktiv = false).getOrFail()
-
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
     }
@@ -220,22 +189,7 @@ class MicrofrontendEndToEndTest {
                     girRettVersjon2 = periode.tilDager().associateWith { false },
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-            }
-        }
-
-        @Test
-        fun `inaktiveres når siste versjon ikke gir rett selv om eldre versjon gjorde det`() {
-            withTestApplicationContextAndPostgres { tac ->
-                val sak = mottaSakMedToVersjoner(
-                    tac,
-                    periode = periode,
-                    opprettet = opprettet,
-                    girRettVersjon1 = periode.tilDager().associateWith { true },
-                    girRettVersjon2 = periode.tilDager().associateWith { false },
-                )
-
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -250,7 +204,7 @@ class MicrofrontendEndToEndTest {
                     girRettVersjon2 = periode.tilDager().associateWith { true },
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
     }
@@ -272,8 +226,7 @@ class MicrofrontendEndToEndTest {
 
                 sendInnNesteMeldekort(tac = tac, fnr = sak.fnr.verdi, runJobs = false)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -282,8 +235,7 @@ class MicrofrontendEndToEndTest {
             withTestApplicationContextAndPostgres { tac ->
                 val sak = mottaSakMedSaksbehandlerbehandling(tac, periode = periode, opprettet = opprettet)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -313,8 +265,7 @@ class MicrofrontendEndToEndTest {
                     runJobs = false,
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
     }
@@ -338,8 +289,7 @@ class MicrofrontendEndToEndTest {
                     runJobs = false,
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
 
@@ -360,8 +310,7 @@ class MicrofrontendEndToEndTest {
                 sendInnNesteMeldekort(tac = tac, fnr = fnr.verdi, runJobs = false)
                 sendInnNesteMeldekort(tac = tac, fnr = fnr.verdi, runJobs = false)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -384,8 +333,7 @@ class MicrofrontendEndToEndTest {
                     runJobs = false,
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe false
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe true
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe false
             }
         }
 
@@ -398,8 +346,7 @@ class MicrofrontendEndToEndTest {
                     runJobs = false,
                 )
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
             }
         }
 
@@ -420,8 +367,50 @@ class MicrofrontendEndToEndTest {
                 // Bruker kan kun sende inn den tidligere kjeden; den fremtidige kan ikke fylles ut ennå.
                 sendInnNesteMeldekort(tac = tac, fnr = fnr.verdi, runJobs = false)
 
-                tac.microfrontendRepo.skalAktiveres(sak) shouldBe true
-                tac.microfrontendRepo.skalInaktiveres(sak) shouldBe false
+                tac.microfrontendRepo.harÅpenOppgave(sak) shouldBe true
+            }
+        }
+    }
+
+    /**
+     * Hendelsene som kan endre om kortet skal vises, flagger saken slik at jobben vurderer den på nytt.
+     */
+    @Nested
+    inner class Flagging {
+
+        @Test
+        fun `innsending fra bruker flagger saken på nytt`() {
+            withTestApplicationContextAndPostgres { tac ->
+                val sak = mottaSak(tac, periode = periode, opprettet = opprettet)
+                tac.fjernMicrofrontendflagg(sak.id)
+
+                sendInnNesteMeldekort(tac = tac, fnr = sak.fnr.verdi, runJobs = false)
+
+                tac.hentMicrofrontendTilstand(sak.id).skalVurderes shouldBe true
+            }
+        }
+
+        @Test
+        fun `mottak av meldekortvedtak flagger saken på nytt`() {
+            withTestApplicationContextAndPostgres { tac ->
+                val meldeperiode = meldeperiodeDto(periode = periode, opprettet = opprettet)
+                val sakUtenVedtak = ObjectMother.sakDTO(
+                    fnr = tac.nesteFnr().verdi,
+                    saksnummer = tac.nesteSaksnummer(),
+                    meldeperioder = listOf(meldeperiode),
+                )
+                val sak = mottaSakRequest(tac = tac, requestDto = sakUtenVedtak, runJobs = false)
+                tac.fjernMicrofrontendflagg(sak.id)
+
+                mottaSakRequest(
+                    tac = tac,
+                    requestDto = sakUtenVedtak.copy(
+                        meldekortvedtak = listOf(ObjectMother.meldekortvedtakDTO(meldeperiode = meldeperiode, opprettet = opprettet)),
+                    ),
+                    runJobs = false,
+                )
+
+                tac.hentMicrofrontendTilstand(sak.id).skalVurderes shouldBe true
             }
         }
     }
@@ -463,7 +452,7 @@ class MicrofrontendEndToEndTest {
         tac: TestApplicationContextMedPostgres,
         periode: Periode,
         opprettet: LocalDateTime,
-        girRett: Map<LocalDate, Boolean> = periode.tilDager().associateWith { true },
+        girRett: Map<LocalDate, Boolean> = periode.tilDager().associateWith { it.dayOfWeek < DayOfWeek.SATURDAY },
     ): Sak = mottaSakRequest(
         tac = tac,
         meldeperioder = listOf(meldeperiodeDto(periode = periode, opprettet = opprettet, girRett = girRett)),
@@ -477,23 +466,6 @@ class MicrofrontendEndToEndTest {
         opprettet: LocalDateTime,
     ): Sak = mottaSak(tac, periode = periode, opprettet = opprettet, girRett = periode.tilDager().associateWith { false })
 
-    /**
-     * Sjekker om nettopp [sak] er blant sakene kryss-sak-spørringen vil aktivere.
-     * Bruker høy limit slik at resultatet ikke påvirkes av hvor mange andre saker som tilfeldigvis ligger i den delte test-basen.
-     */
-    private fun MicrofrontendRepo.skalAktiveres(sak: Sak): Boolean =
-        hentSakerHvorMicrofrontendSkalAktiveres(limit = Int.MAX_VALUE).getOrFail().map { it.sakId }.contains(sak.id)
-
-    private fun MicrofrontendRepo.skalInaktiveres(sak: Sak): Boolean =
-        hentSakerHvorMicrofrontendSkalInaktiveres(limit = Int.MAX_VALUE).getOrFail().map { it.sakId }.contains(sak.id)
-
-    private fun hentStatus(tac: TestApplicationContextMedPostgres, sakId: SakId): MicrofrontendStatusDb =
-        tac.sessionFactory.withSession { session ->
-            session.run(
-                queryOf(
-                    "select microfrontend_status from sak where id = :id",
-                    mapOf("id" to sakId.toString()),
-                ).map { row -> MicrofrontendStatusDb.valueOf(row.string("microfrontend_status")) }.asSingle,
-            )!!
-        }
+    private fun MicrofrontendRepo.harÅpenOppgave(sak: Sak): Boolean =
+        harKjedeSomManglerInnsending(sak.id).getOrFail()
 }

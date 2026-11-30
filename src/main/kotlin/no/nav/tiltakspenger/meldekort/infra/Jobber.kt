@@ -21,11 +21,8 @@ fun jobber(applicationContext: ApplicationContext): List<Task> {
         tidsmåltTask("oppdater-arena-meldekort-status-jobb") {
             applicationContext.arenaMeldekortStatusService.oppdaterArenaMeldekortStatusForSaker().tilTaskResultat()
         },
-        tidsmåltTask("aktiver-microfrontend-jobb") {
-            applicationContext.aktiverMicrofrontendJob.aktiverMicrofrontendForBrukere().tilTaskResultat()
-        },
-        tidsmåltTask("inaktiver-microfrontend-jobb") {
-            applicationContext.inaktiverMicrofrontendJob.inaktiverMicrofrontendForBrukere().tilTaskResultat()
+        tidsmåltTask("vurder-microfrontend-jobb") {
+            applicationContext.vurderMicrofrontendJobb.vurderMicrofrontendForFlaggedeSaker().tilTaskResultat()
         },
     )
 }
@@ -53,7 +50,7 @@ private fun JobbResultat.tilTaskResultat(): TaskResultat = when (this) {
 }
 
 /**
- * En microfrontend-jobb feilet dersom den ikke fikk hentet saker, og hadde arbeid dersom den forsøkte å håndtere minst én sak (uavhengig av om forsøket lyktes).
+ * Microfrontend-jobben feilet dersom den ikke fikk hentet saker, og hadde arbeid dersom den forsøkte å vurdere minst én sak (uavhengig av om forsøket lyktes).
  */
 private fun MicrofrontendJobbResultat.tilTaskResultat(): TaskResultat = when {
     kunneIkkeHenteSaker -> TaskResultat.Feilet

@@ -40,11 +40,7 @@ object KjørJobberForTester {
         tac.arenaMeldekortStatusService.oppdaterArenaMeldekortStatusForSaker()
     }
 
-    fun kjørAktiverMicrofrontend(tac: TestApplicationContext) {
-        tac.aktiverMicrofrontendJob.aktiverMicrofrontendForBrukere()
-    }
-
-    fun kjørInaktiverMicrofrontend(tac: TestApplicationContext) {
-        tac.inaktiverMicrofrontendJob.inaktiverMicrofrontendForBrukere()
+    fun kjørVurderMicrofrontend(tac: TestApplicationContext) {
+        tac.vurderMicrofrontendJobb.vurderMicrofrontendForFlaggedeSaker()
     }
 }

@@ -9,6 +9,7 @@ import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
 import no.nav.tiltakspenger.libs.persistering.domene.SessionFactory
 import no.nav.tiltakspenger.meldekort.meldeperiode.MeldeperiodeRepo
+import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendRepo
 import no.nav.tiltakspenger.meldekort.varsler.SakVarselRepo
 import java.time.Clock
 
@@ -16,6 +17,7 @@ class LagreMeldekortFraBrukerService(
     private val meldekortRepo: MeldekortRepo,
     private val meldeperiodeRepo: MeldeperiodeRepo,
     private val sakVarselRepo: SakVarselRepo,
+    private val microfrontendRepo: MicrofrontendRepo,
     private val sessionFactory: SessionFactory,
     private val clock: Clock,
 ) {
@@ -70,8 +72,9 @@ class LagreMeldekortFraBrukerService(
                     // Betinget skriv: håndhever atomisk at meldekortet fortsatt er KAN_UTFYLLES, slik at to samtidige innsendinger ikke begge kan lagre (TOCTOU mot erInnsendt-sjekken over).
                     val antallOppdaterteRader = meldekortRepo.lagreInnsendtMeldekortFraBruker(utfyltMeldekort, tx)
                     if (antallOppdaterteRader > 0) {
-                        // Flagg saken for varselvurdering - den asynkrone jobben håndterer selve varselet
+                        // Flagg saken for varsel- og microfrontendvurdering - de asynkrone jobbene håndterer selve varselet og kortet på «Min side».
                         sakVarselRepo.flaggForVarselvurdering(utfyltMeldekort.sakId, tx)
+                        microfrontendRepo.flaggForMicrofrontendvurdering(utfyltMeldekort.sakId, tx)
                         Unit.right()
                     } else {
                         // En samtidig innsending kom oss i forkjøpet mellom lesingen over og denne skrivingen.
