@@ -1,44 +1,44 @@
 package no.nav.tiltakspenger.meldekort.infra
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.tiltakspenger.libs.jobber.TaskResultat
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Task
 import no.nav.tiltakspenger.meldekort.jobb.JobbResultat
-import no.nav.tiltakspenger.meldekort.jobb.målVarighet
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendJobbResultat
 
 fun jobber(applicationContext: ApplicationContext): List<Task> {
     return listOf(
-        tidsmåltTask("send-meldekort-jobb") {
-            applicationContext.sendMeldekortJobb.sendMeldekort().tilTaskResultat()
-        },
-        tidsmåltTask("journalfør-meldekort-jobb") {
-            applicationContext.journalførMeldekortService.journalførNyeMeldekort().tilTaskResultat()
-        },
-        tidsmåltTask("varsel-jobber") {
-            applicationContext.varselJobber.kjørAlle().tilTaskResultat()
-        },
-        tidsmåltTask("oppdater-arena-meldekort-status-jobb") {
-            applicationContext.arenaMeldekortStatusService.oppdaterArenaMeldekortStatusForSaker().tilTaskResultat()
-        },
-        tidsmåltTask("vurder-microfrontend-jobb") {
-            applicationContext.vurderMicrofrontendJobb.vurderMicrofrontendForFlaggedeSaker().tilTaskResultat()
-        },
+        Task(
+            navn = "send-meldekort-jobb",
+            utfør = {
+                applicationContext.sendMeldekortJobb.sendMeldekort().tilTaskResultat()
+            },
+        ),
+        Task(
+            navn = "journalfør-meldekort-jobb",
+            utfør = {
+                applicationContext.journalførMeldekortService.journalførNyeMeldekort().tilTaskResultat()
+            },
+        ),
+        Task(
+            navn = "varsel-jobber",
+            utfør = {
+                applicationContext.varselJobber.kjørAlle().tilTaskResultat()
+            },
+        ),
+        Task(
+            navn = "oppdater-arena-meldekort-status-jobb",
+            utfør = {
+                applicationContext.arenaMeldekortStatusService.oppdaterArenaMeldekortStatusForSaker().tilTaskResultat()
+            },
+        ),
+        Task(
+            navn = "vurder-microfrontend-jobb",
+            utfør = {
+                applicationContext.vurderMicrofrontendJobb.vurderMicrofrontendForFlaggedeSaker().tilTaskResultat()
+            },
+        ),
     )
 }
-
-private val logger = KotlinLogging.logger {}
-
-/**
- * Lager en [Task] som logger på debug-nivå hvor lang tid hver kjøring brukte.
- */
-private fun tidsmåltTask(
-    navn: String,
-    utfør: suspend () -> TaskResultat,
-): Task = Task(
-    navn = navn,
-    utfør = { målVarighet(navn, logger) { utfør() } },
-)
 
 /**
  * Mapper domenets [JobbResultat] til scheduler-bibliotekets [TaskResultat].

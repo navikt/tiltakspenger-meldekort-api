@@ -1,8 +1,6 @@
 package no.nav.tiltakspenger.meldekort.varsler
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.tiltakspenger.meldekort.jobb.JobbResultat
-import no.nav.tiltakspenger.meldekort.jobb.målVarighet
 import no.nav.tiltakspenger.meldekort.jobb.tilSamletResultat
 
 /**
@@ -20,18 +18,15 @@ class VarselJobber(
     private val aktiverVarslerService: AktiverVarslerService,
     private val inaktiverVarslerService: InaktiverVarslerService,
 ) {
-    private val logger = KotlinLogging.logger {}
-
     /**
      * Returnerer det samlede [JobbResultat] for de tre jobbene, slik at jobben kan melde fra om den hadde arbeid eller feilet.
      * Hver service fanger og logger sine egne feil og melder [JobbResultat.Feilet]; skulle noe likevel kaste, fanger og logger jobb-executoren det.
-     * Varigheten til hver av de tre jobbene logges på debug-nivå.
      */
     fun kjørAlle(): JobbResultat {
         return listOf(
-            målVarighet("vurder-varsler", logger) { vurderVarselService.vurderVarsler() },
-            målVarighet("aktiver-varsler", logger) { aktiverVarslerService.aktiverVarsler() },
-            målVarighet("inaktiver-varsler", logger) { inaktiverVarslerService.inaktiverVarsler() },
+            vurderVarselService.vurderVarsler(),
+            aktiverVarslerService.aktiverVarsler(),
+            inaktiverVarslerService.inaktiverVarsler(),
         ).tilSamletResultat()
     }
 }
