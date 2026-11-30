@@ -107,8 +107,9 @@ class MeldekortRepoFake(
 
     override fun hentMeldekortForSendingTilSaksbehandling(sessionContext: SessionContext?): List<BrukersMeldekort> {
         return data.get().values
-            .filter { it.mottatt != null && it.journalpostId != null && sendtTilSaksbehandling.get()[it.id] == null }
-            .sortedByDescending { it.mottatt }
+            .filter { it.mottatt != null && sendtTilSaksbehandling.get()[it.id] == null }
+            .eldstePerSak()
+            .filter { it.journalpostId != null }
     }
 
     override fun markerSendtTilSaksbehandling(
@@ -134,7 +135,9 @@ class MeldekortRepoFake(
 
     override fun hentDeSomSkalJournalføres(limit: Int, sessionContext: SessionContext?): List<BrukersMeldekort> {
         return data.get().values
-            .filter { it.mottatt != null && it.journalpostId == null && it.saksnummer.isNotBlank() }
+            .filter { it.mottatt != null && it.journalpostId == null }
+            .eldstePerSak()
+            .filter { it.saksnummer.isNotBlank() }
             .take(limit)
     }
 
@@ -157,6 +160,11 @@ class MeldekortRepoFake(
     fun hentAlleForSakId(sakId: no.nav.tiltakspenger.libs.common.SakId): List<BrukersMeldekort> {
         return data.get().values.filter { it.sakId == sakId }
     }
+
+    /** Speiler sorteringen og blokkeringen av nyere meldekort på samme sak i [SendMeldekortRepo] og [JournalføringRepo]. */
+    private fun Collection<BrukersMeldekort>.eldstePerSak(): List<BrukersMeldekort> =
+        sortedWith(compareBy<BrukersMeldekort> { it.mottatt }.thenBy { it.id.toString() })
+            .distinctBy { it.sakId }
 
     /**
      * Speiler ekskluderingen i [no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortPostgresRepo]:

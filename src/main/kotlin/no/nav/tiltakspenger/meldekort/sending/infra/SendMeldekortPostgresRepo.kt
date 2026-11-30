@@ -18,12 +18,20 @@ class SendMeldekortPostgresRepo(
                 sqlQuery(
                     """ 
                         select
-                            *
-                        from meldekort_bruker
-                        where sendt_til_saksbehandling is null
-                            and journalpost_id is not null
-                            and mottatt is not null
-                            order by mottatt desc
+                            mk.*
+                        from meldekort_bruker mk
+                        where mk.sendt_til_saksbehandling is null
+                            and mk.journalpost_id is not null
+                            and mk.mottatt is not null
+                            and not exists (
+                                select 1
+                                from meldekort_bruker eldre
+                                where eldre.sak_id = mk.sak_id
+                                    and eldre.sendt_til_saksbehandling is null
+                                    and eldre.mottatt is not null
+                                    and (eldre.mottatt, eldre.id) < (mk.mottatt, mk.id)
+                            )
+                        order by mk.mottatt, mk.id
                     """,
                 )
                     .map { row -> brukersMeldekortFromRow(row, session) }.asList,

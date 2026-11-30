@@ -23,6 +23,15 @@ class JournalføringPostgresRepo(
                     from meldekort_bruker mk
                     where mk.journalpost_id is null
                       and mk.mottatt is not null
+                      and not exists (
+                        select 1
+                        from meldekort_bruker eldre
+                        where eldre.sak_id = mk.sak_id
+                          and eldre.journalpost_id is null
+                          and eldre.mottatt is not null
+                          and (eldre.mottatt, eldre.id) < (mk.mottatt, mk.id)
+                      )
+                    order by mk.mottatt, mk.id
                     limit :limit
                     """.trimIndent(),
                     mapOf("limit" to limit),

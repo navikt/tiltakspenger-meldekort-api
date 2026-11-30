@@ -108,6 +108,52 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        fun `returnerer eldste mottatte meldekort først`() {
+            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+                val journalføringRepo = helper.journalføringPostgresRepo
+                val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
+                val nyeste = ObjectMother.meldekort(
+                    mottatt = nå(fixedClockAt(2.mars(2025))),
+                    periode = periode,
+                )
+                val eldste = ObjectMother.meldekort(
+                    mottatt = nå(fixedClockAt(1.mars(2025))),
+                    periode = periode,
+                )
+
+                lagreMeldekort(helper, nyeste, eldste)
+
+                journalføringRepo.hentDeSomSkalJournalføres().map { it.id } shouldBe listOf(eldste.id, nyeste.id)
+            }
+        }
+
+        @Test
+        fun `holder igjen nyere meldekort på samme sak til det eldre er journalført`() {
+            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+                val journalføringRepo = helper.journalføringPostgresRepo
+                val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
+                val eldste = ObjectMother.meldekort(
+                    mottatt = nå(fixedClockAt(1.mars(2025))),
+                    periode = periode,
+                )
+                val nyeste = ObjectMother.meldekort(
+                    mottatt = nå(fixedClockAt(2.mars(2025))),
+                    fnr = eldste.fnr,
+                    meldeperiode = eldste.meldeperiode,
+                    korrigering = true,
+                )
+
+                lagreMeldekort(helper, nyeste, eldste)
+
+                journalføringRepo.hentDeSomSkalJournalføres().map { it.id } shouldBe listOf(eldste.id)
+
+                journalføringRepo.markerJournalført(eldste.id, JournalpostId("jp-1"), nå(fixedClock).truncatedTo(ChronoUnit.MICROS))
+
+                journalføringRepo.hentDeSomSkalJournalføres().map { it.id } shouldBe listOf(nyeste.id)
+            }
+        }
+
+        @Test
         fun `respekterer limit`() {
             withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
