@@ -42,10 +42,10 @@ sealed interface EnvironmentConfig {
 
 data object LocalConfig : EnvironmentConfig {
     /**
-     * Benyttes kun dersom appen kjører lokalt med "prod-main" i Application.kt.
-     * Ved kjøring via LokalMain.kt vil normalt fake-klienter benyttes istedenfor å kalle disse url'ene.
+     * LokalMain bruker fakes og fake-innlogging i stedet for tjenestene som ville brukt denne adressen.
+     * Domenet .invalid er reservert og kan aldri slås opp.
      */
-    private const val WIREMOCK_URL = "http://host.docker.internal:8091"
+    private const val UBRUKT_URL = "http://ubrukt.invalid"
 
     override val profile = Profile.LOCAL
     override val httpPort = 8083
@@ -64,20 +64,20 @@ data object LocalConfig : EnvironmentConfig {
     override val naisAppName: String? = null
     override val gcpTeamProjectId: String? = null
 
-    override val tokenEndpoint = "http://localhost:7164/api/v1/token"
-    override val tokenIntrospectionEndpoint = "http://localhost:7164/api/v1/introspect"
-    override val tokenExchangeEndpoint = "http://localhost:7164/api/v1/token/exchange"
+    override val tokenEndpoint = UBRUKT_URL
+    override val tokenIntrospectionEndpoint = UBRUKT_URL
+    override val tokenExchangeEndpoint = UBRUKT_URL
 
     override val saksbehandlingApiAudience = "tiltakspenger-saksbehandling-api"
     override val saksbehandlingApiUrl = "http://localhost:8080"
 
     override val dokarkivScope = "localhost"
-    override val dokarkivUrl = WIREMOCK_URL
+    override val dokarkivUrl = UBRUKT_URL
 
     override val pdfgenrsUrl = "http://host.docker.internal:8084"
 
     override val arenaMeldekortServiceAudience = "meldekortservice"
-    override val arenaMeldekortServiceUrl = WIREMOCK_URL
+    override val arenaMeldekortServiceUrl = UBRUKT_URL
 
     override val meldekortFrontendUrl = "http://localhost:2223/tiltakspenger/meldekort"
 

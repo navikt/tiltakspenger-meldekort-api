@@ -24,13 +24,10 @@ class LokalApplicationContext(clock: Clock) :
         clock = clock,
         meterRegistry = PrometheusMeterRegistry(PrometheusConfig.DEFAULT),
     ) {
-    private val brukFakeTexasClient: Boolean =
-        System.getenv("BRUK_FAKE_AUTH")?.toBooleanStrictOrNull() ?: true
     private val brukFakeSaksbehandlingClient: Boolean =
         System.getenv("BRUK_FAKE_SAKSBEHANDLING")?.toBooleanStrictOrNull() ?: false
 
-    override val texasClient =
-        if (brukFakeTexasClient) TexasClientFakeLokal(clock) else super.texasClient
+    override val texasClient = TexasClientFakeLokal(clock)
 
     override val varselClient: VarselClient = TmsVarselClientFake()
 
