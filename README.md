@@ -31,7 +31,7 @@ For å bygge artifaktene:
 Appen kan startes lokalt med main-funksjonen i LokalMain.kt.
 Alle eksterne tjenester erstattes av fakes, så det eneste appen trenger utenfra er en postgres.
 
-**Databasen starter seg selv — du trenger ikke kjøre `./up.sh` først.**
+**Databasen starter seg selv fra `docker-compose.yml` i metarepoet.**
 `LokalMain` sjekker om postgres svarer på porten fra `Configuration` (5435).
 Gjør den det, rører vi ingenting.
 Gjør den ikke det, letes `docker-compose.yml` opp oppover fra repoet (den ligger i monorepo-rota), tjenesten `postgresMeldekort` startes med `docker compose up -d`, og vi venter til databasen tar imot tilkoblinger.
@@ -44,8 +44,6 @@ Da starter vi en egen postgres-container via Testcontainers, på en tilfeldig po
 Databasen er da tom ved hver oppstart med mindre du også setter `TESTCONTAINERS_REUSE_ENABLE=true`.
 
 Selve oppstartslogikken ligger i `tiltakspenger-libs:lokal-oppstart` (`startLokalPostgres`), slik at de andre appene i flåten kan bruke den samme.
-
-Dersom du ønsker å kjøre ekte autentiseringsflyt lokalt, sett miljøvariabelen `BRUK_FAKE_AUTH=false`, f.eks. via run config i Intellij.
 
 ### Dev-only endepunkt: opprett en sak med meldeperioder
 

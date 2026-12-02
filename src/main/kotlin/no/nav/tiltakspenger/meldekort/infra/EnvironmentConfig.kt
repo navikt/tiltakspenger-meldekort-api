@@ -44,8 +44,6 @@ data object LocalConfig : EnvironmentConfig {
     /**
      * Benyttes kun dersom appen kjører lokalt med "prod-main" i Application.kt.
      * Ved kjøring via LokalMain.kt vil normalt fake-klienter benyttes istedenfor å kalle disse url'ene.
-     *
-     * Wiremock kan kjøres opp via docker-compose i meta-repoet.
      */
     private const val WIREMOCK_URL = "http://host.docker.internal:8091"
 
