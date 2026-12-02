@@ -79,7 +79,7 @@ data object LocalConfig : EnvironmentConfig {
     override val arenaMeldekortServiceAudience = "meldekortservice"
     override val arenaMeldekortServiceUrl = UBRUKT_URL
 
-    override val meldekortFrontendUrl = "http://localhost:2223/tiltakspenger/meldekort"
+    override val meldekortFrontendUrl = "http://localhost:3050/tiltakspenger/meldekort"
 
     override val varselHendelseTopic = "min-side.aapen-brukervarsel-v1"
     override val microfrontendTopic = "min-side.aapen-microfrontend-v1"
