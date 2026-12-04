@@ -12,14 +12,13 @@ import no.nav.tiltakspenger.libs.texas.fnr
 import no.nav.tiltakspenger.meldekort.meldekort.FeilVedKorrigeringAvMeldekort
 import no.nav.tiltakspenger.meldekort.meldekort.KorrigerMeldekortCommand
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDag
-import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.tilMeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldekort.korrigering.KorrigerMeldekortService
 import java.time.Clock
 
 /**
  * Request DTO: [MeldekortKorrigertDagDTO]
- * Response DTO: [MeldekortTilBrukerDTO]
+ * Response DTO: [no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO]
  */
 fun Route.korrigerMeldekortRoute(
     meldekortService: KorrigerMeldekortService,

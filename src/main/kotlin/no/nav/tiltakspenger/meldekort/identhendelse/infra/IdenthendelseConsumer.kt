@@ -34,6 +34,7 @@ class IdenthendelseConsumer(
         consume = ::consume,
         clock = clock,
         meterRegistry = meterRegistry,
+        kanLoggeKey = true,
     )
 
     override suspend fun consume(key: UUID, value: String) {

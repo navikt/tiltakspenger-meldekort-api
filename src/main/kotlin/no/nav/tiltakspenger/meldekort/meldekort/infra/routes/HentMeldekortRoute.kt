@@ -7,12 +7,11 @@ import io.ktor.server.routing.get
 import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.texas.fnr
 import no.nav.tiltakspenger.meldekort.meldekort.HentMeldekortService
-import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.tilMeldekortTilBrukerDTO
 import java.time.Clock
 
 /**
- * Response DTO: [MeldekortTilBrukerDTO]
+ * Response DTO: [no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO]
  */
 fun Route.hentMeldekortRoute(
     meldekortService: HentMeldekortService,

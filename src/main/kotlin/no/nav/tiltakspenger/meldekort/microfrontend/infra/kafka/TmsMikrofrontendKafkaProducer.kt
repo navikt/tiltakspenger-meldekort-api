@@ -3,7 +3,6 @@ package no.nav.tiltakspenger.meldekort.microfrontend.infra.kafka
 import arrow.core.Either
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
-import no.nav.tiltakspenger.libs.kafka.infra.Producer
 import no.nav.tiltakspenger.meldekort.microfrontend.MicrofrontendFeil
 import no.nav.tiltakspenger.meldekort.microfrontend.TmsMikrofrontendClient
 import no.nav.tms.microfrontend.MicrofrontendMessageBuilder.disable
@@ -17,8 +16,8 @@ const val MICROFRONTEND_TEAM: String = "tpts"
  * Kafka-implementasjon av [TmsMikrofrontendClient].
  * Publiserer enable-/disable-meldinger på microfrontend-topic-en med sakId som key.
  *
- * [produserMelding] injiseres, slik at meldingsbyggingen kan testes med en ekte fake i stedet for en mock – i produksjon settes den til [Producer.produce].
- * [Producer] er en final-klasse rundt KafkaProducer og kan ikke fakes direkte.
+ * [produserMelding] injiseres, slik at meldingsbyggingen kan testes med en ekte fake i stedet for en mock – i produksjon settes den til [no.nav.tiltakspenger.libs.kafka.infra.Producer.produce].
+ * [no.nav.tiltakspenger.libs.kafka.infra.Producer] er en final-klasse rundt KafkaProducer og kan ikke fakes direkte.
  *
  * Se: https://tms-docs.nav.no/microfrontends/microfrontend-ssr/ og https://navikt.github.io/tms-dokumentasjon/microfrontend/ og https://aksel.nav.no/god-praksis/artikler/retningslinjer-for-design-av-mikrofrontends?tema=design
  * Slack: #minside-microfrontends (eller #team-personbruker)

@@ -96,7 +96,7 @@ open class ApplicationContext(
 
     open val varselClient: VarselClient by lazy {
         TmsVarselClientImpl(
-            kafkaProducer = Producer(producerConfig = KafkaConfig.fraNaisEnv().producerConfig()),
+            kafkaProducer = Producer(producerConfig = KafkaConfig.fraNaisEnv().producerConfig(), kanLoggeKey = true),
             topicName = Configuration.varselHendelseTopic,
             meldekortFrontendUrl = Configuration.meldekortFrontendUrl,
         )
@@ -105,7 +105,7 @@ open class ApplicationContext(
     open val tmsMikrofrontendClient: TmsMikrofrontendClient by lazy {
         TmsMikrofrontendKafkaProducer(
             topicName = Configuration.microfrontendTopic,
-            produserMelding = Producer<String, String>(producerConfig = KafkaConfig.fraNaisEnv().producerConfig())::produce,
+            produserMelding = Producer<String, String>(producerConfig = KafkaConfig.fraNaisEnv().producerConfig(), kanLoggeKey = true)::produce,
         )
     }
 

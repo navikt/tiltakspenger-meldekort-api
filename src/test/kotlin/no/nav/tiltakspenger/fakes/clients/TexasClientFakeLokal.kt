@@ -1,53 +1,23 @@
 package no.nav.tiltakspenger.fakes.clients
 
-import no.nav.tiltakspenger.libs.common.AccessToken
-import no.nav.tiltakspenger.libs.texas.IdentityProvider
-import no.nav.tiltakspenger.libs.texas.client.TexasClient
+import no.nav.tiltakspenger.libs.texas.client.TexasClientFake
 import no.nav.tiltakspenger.libs.texas.client.TexasIntrospectionResponse
 import java.time.Clock
-import java.time.Instant
 
-class TexasClientFakeLokal(private val clock: Clock) : TexasClient {
-    override suspend fun introspectToken(
-        token: String,
-        identityProvider: IdentityProvider,
-    ): TexasIntrospectionResponse {
-        return godkjentResponse(token)
-    }
-
-    override suspend fun getSystemToken(
-        audienceTarget: String,
-        identityProvider: IdentityProvider,
-        rewriteAudienceTarget: Boolean,
-        skipCache: Boolean,
-    ): AccessToken {
-        return accessToken()
-    }
-
-    override suspend fun exchangeToken(
-        userToken: String,
-        audienceTarget: String,
-        identityProvider: IdentityProvider,
-        skipCache: Boolean,
-    ): AccessToken {
-        return accessToken()
-    }
-
-    private fun accessToken(): AccessToken = AccessToken(
-        token = "asdf",
-        expiresAt = Instant.now(clock).plusSeconds(3600),
+/**
+ * Fake av [no.nav.tiltakspenger.libs.texas.client.TexasClient] for lokal kjøring.
+ * Godtar alle tokens og bruker tokenet som fnr for enkelt å bytte mellom forskjellige brukere i frontend.
+ */
+class TexasClientFakeLokal(clock: Clock) :
+    TexasClientFake(
+        clock = clock,
+        ukjentToken = { fnrOgToken, _ ->
+            TexasIntrospectionResponse(
+                active = true,
+                error = null,
+                groups = null,
+                roles = null,
+                other = mutableMapOf("pid" to fnrOgToken),
+            )
+        },
     )
-
-    /**
-     *  Bruker tokenet som fnr for enkelt å bytte mellom forskjellige brukere i frontend
-     * */
-    private fun godkjentResponse(fnrOgToken: String): TexasIntrospectionResponse {
-        return TexasIntrospectionResponse(
-            active = true,
-            error = null,
-            groups = null,
-            roles = null,
-            other = mutableMapOf("pid" to fnrOgToken),
-        )
-    }
-}
