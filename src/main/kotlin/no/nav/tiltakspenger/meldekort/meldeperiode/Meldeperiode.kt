@@ -77,7 +77,6 @@ data class Meldeperiode(
          * Meldekortet kan normalt fylles ut fra siste fredag i meldeperioden kl. 15.
          * Siste meldekort før jul kan fylles ut fra siste onsdag i meldeperioden kl. 15, slik at bruker får pengene før jul.
          * Er siste onsdag mindre enn 7 dager før julaften, kan det i stedet fylles ut fra siste hverdag som er minst 7 dager før julaften.
-         * Se også migreringen V44, som oppdaterte meldeperioder som var mottatt før denne regelen ble innført.
          */
         fun Periode.kanFyllesUtFraOgMed(): LocalDateTime {
             val dato = if (this.erSisteMeldeperiodeFørJul()) {
@@ -96,12 +95,12 @@ data class Meldeperiode(
         }
 
         /**
-         * Siste meldeperiode før jul er meldeperioden som slutter i løpet av de 14 siste dagene til og med julaften (11.–24. desember).
-         * Siden meldeperiodene er 14 dager lange og følger etter hverandre, er det nøyaktig én slik meldeperiode hvert år.
+         * Siste meldeperiode før jul er meldeperioden som slutter 7 dager eller færre før julaften (17.–24. desember).
+         * Siden meldeperiodene er 14 dager lange og følger etter hverandre, er det høyst én slik meldeperiode hvert år, og noen år ingen.
          */
         private fun Periode.erSisteMeldeperiodeFørJul(): Boolean {
             val julaften = LocalDate.of(this.tilOgMed.year, Month.DECEMBER, 24)
-            return this.tilOgMed > julaften.minusDays(14) && this.tilOgMed <= julaften
+            return this.tilOgMed >= julaften.minusDays(7) && this.tilOgMed <= julaften
         }
 
         private fun sisteHverdagMinst7DagerFørJulaften(år: Int): LocalDate {

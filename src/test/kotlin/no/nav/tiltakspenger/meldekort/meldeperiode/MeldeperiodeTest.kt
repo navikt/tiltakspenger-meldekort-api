@@ -109,8 +109,8 @@ class MeldeperiodeTest {
         }
 
         @Test
-        fun `slutter 11 desember - kan fylles ut fra siste onsdag`() {
-            Periode(28.november(2033), 11.desember(2033)).kanFyllesUtFraOgMed() shouldBe 7.desember(2033).atTime(15, 0)
+        fun `slutter 17 desember - kan fylles ut fra siste onsdag`() {
+            Periode(4.desember(2028), 17.desember(2028)).kanFyllesUtFraOgMed() shouldBe 13.desember(2028).atTime(15, 0)
         }
 
         @Test
@@ -129,8 +129,8 @@ class MeldeperiodeTest {
         }
 
         @Test
-        fun `slutter 10 desember - er ikke siste meldeperiode før jul og kan fylles ut fra fredag`() {
-            Periode(27.november(2034), 10.desember(2034)).kanFyllesUtFraOgMed() shouldBe 8.desember(2034).atTime(15, 0)
+        fun `slutter 16 desember - er ikke siste meldeperiode før jul og kan fylles ut fra fredag`() {
+            Periode(3.desember(2029), 16.desember(2029)).kanFyllesUtFraOgMed() shouldBe 14.desember(2029).atTime(15, 0)
         }
 
         @Test
