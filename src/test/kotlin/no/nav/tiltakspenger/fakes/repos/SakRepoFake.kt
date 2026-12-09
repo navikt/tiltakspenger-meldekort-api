@@ -6,6 +6,7 @@ import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
 import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.mottak.MottattSak
+import no.nav.tiltakspenger.meldekort.person.BrukerNavn
 import no.nav.tiltakspenger.meldekort.sak.Sak
 import no.nav.tiltakspenger.meldekort.sak.SakRepo
 
@@ -22,8 +23,14 @@ class SakRepoFake(
 ) : SakRepo {
     private val data = Atomic(mutableMapOf<SakId, Sak>())
 
+    /** Navnet er ikke en del av [Sak]-aggregatet, så det lagres ved siden av, slik kolonnene på `sak`-tabellen gjør. */
+    private val navn = Atomic(mutableMapOf<SakId, BrukerNavn>())
+
     /** Eksponert for [BrukerSakRepoFake] slik at fakes deler underliggende state. */
     fun alleSaker(): Collection<Sak> = data.get().values
+
+    /** Eksponert for [BrukerSakRepoFake] slik at fakes deler underliggende state. */
+    fun hentNavn(id: SakId): BrukerNavn? = navn.get()[id]
 
     /**
      * Skrivesiden eies av mottak ([no.nav.tiltakspenger.meldekort.mottak.MottakRepo]), kalles via [no.nav.tiltakspenger.fakes.repos.MottakRepoFake].
@@ -66,6 +73,14 @@ class SakRepoFake(
         sessionContext: SessionContext?,
     ) {
         data.get()[id] = data.get()[id]!!.copy(arenaMeldekortStatus = arenaStatus)
+    }
+
+    override fun oppdaterNavn(
+        id: SakId,
+        navn: BrukerNavn,
+        sessionContext: SessionContext?,
+    ) {
+        this.navn.get()[id] = navn
     }
 
     /** Speiler [no.nav.tiltakspenger.meldekort.sak.infra.SakPostgresRepo.hent]: returnerer sak med joinede meldeperioder og meldekortvedtak. */

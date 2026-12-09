@@ -30,6 +30,9 @@ sealed interface EnvironmentConfig {
 
     val pdfgenrsUrl: String
 
+    val pdlScope: String
+    val pdlUrl: String
+
     val arenaMeldekortServiceAudience: String
     val arenaMeldekortServiceUrl: String
 
@@ -76,6 +79,9 @@ data object LocalConfig : EnvironmentConfig {
 
     override val pdfgenrsUrl = "http://host.docker.internal:8084"
 
+    override val pdlScope = "localhost"
+    override val pdlUrl = UBRUKT_URL
+
     override val arenaMeldekortServiceAudience = "meldekortservice"
     override val arenaMeldekortServiceUrl = UBRUKT_URL
 
@@ -109,6 +115,9 @@ data object DevConfig : EnvironmentConfig {
 
     override val pdfgenrsUrl = "http://tiltakspenger-pdfgenrs"
 
+    override val pdlScope = "dev-fss:pdl:pdl-api"
+    override val pdlUrl = "https://pdl-api.dev-fss-pub.nais.io/graphql"
+
     override val arenaMeldekortServiceAudience = "dev-fss:meldekort:meldekortservice-q2"
     override val arenaMeldekortServiceUrl = "https://meldekortservice-q2.dev-fss-pub.nais.io"
 
@@ -141,6 +150,9 @@ data object ProdConfig : EnvironmentConfig {
     override val dokarkivUrl = "https://dokarkiv.prod-fss-pub.nais.io"
 
     override val pdfgenrsUrl = "http://tiltakspenger-pdfgenrs"
+
+    override val pdlScope = "prod-fss:pdl:pdl-api"
+    override val pdlUrl = "https://pdl-api.prod-fss-pub.nais.io/graphql"
 
     override val arenaMeldekortServiceAudience = "prod-fss:meldekort:meldekortservice"
     override val arenaMeldekortServiceUrl = "https://meldekortservice.prod-fss-pub.nais.io"

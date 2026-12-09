@@ -4,6 +4,7 @@ import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.tiltakspenger.fakes.clients.ArenaMeldekortClientFake
 import no.nav.tiltakspenger.fakes.clients.DokarkivClientFake
+import no.nav.tiltakspenger.fakes.clients.PersonClientFake
 import no.nav.tiltakspenger.fakes.clients.SaksbehandlingClientFake
 import no.nav.tiltakspenger.fakes.clients.TexasClientFakeLokal
 import no.nav.tiltakspenger.fakes.clients.TmsMikrofrontendClientFake
@@ -11,6 +12,7 @@ import no.nav.tiltakspenger.fakes.clients.TmsVarselClientFake
 import no.nav.tiltakspenger.generators.JournalpostIdGeneratorRandom
 import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortClient
 import no.nav.tiltakspenger.meldekort.infra.ApplicationContext
+import no.nav.tiltakspenger.meldekort.person.PersonClient
 import no.nav.tiltakspenger.meldekort.sak.SaksbehandlingClient
 import no.nav.tiltakspenger.meldekort.varsler.VarselClient
 import java.time.Clock
@@ -39,4 +41,6 @@ class LokalApplicationContext(clock: Clock) :
         if (brukFakeSaksbehandlingClient) SaksbehandlingClientFake() else super.saksbehandlingClient
 
     override val arenaMeldekortClient: ArenaMeldekortClient = ArenaMeldekortClientFake()
+
+    override val personClient: PersonClient = PersonClientFake()
 }

@@ -48,6 +48,8 @@ import no.nav.tiltakspenger.meldekort.microfrontend.infra.repo.MicrofrontendPost
 import no.nav.tiltakspenger.meldekort.mottak.MottakFraSaksbehandlingService
 import no.nav.tiltakspenger.meldekort.mottak.MottakRepo
 import no.nav.tiltakspenger.meldekort.mottak.infra.MottakPostgresRepo
+import no.nav.tiltakspenger.meldekort.person.PersonClient
+import no.nav.tiltakspenger.meldekort.person.infra.PdlPersonHttpClient
 import no.nav.tiltakspenger.meldekort.sak.SakRepo
 import no.nav.tiltakspenger.meldekort.sak.SaksbehandlingClient
 import no.nav.tiltakspenger.meldekort.sak.infra.SakPostgresRepo
@@ -299,6 +301,18 @@ open class ApplicationContext(
         )
     }
 
+    open val personClient: PersonClient by lazy {
+        PdlPersonHttpClient(
+            endepunkt = Configuration.pdlUrl,
+            clock = clock,
+            authTokenProvider = TexasSystemTokenProvider(
+                texasClient = texasClient,
+                audienceTarget = Configuration.pdlScope,
+            ),
+            sikkerlogg = sikkerlogg,
+        )
+    }
+
     open val pdfgenrsClient: PdfgenrsClient by lazy {
         PdfgenrsClientImpl(
             clock = clock,
@@ -344,6 +358,8 @@ open class ApplicationContext(
         BrukerService(
             hentMeldekortService = hentMeldekortService,
             brukerSakRepo = brukerSakRepo,
+            sakRepo = sakRepo,
+            personClient = personClient,
             arenaMeldekortStatusService = arenaMeldekortStatusService,
         )
     }

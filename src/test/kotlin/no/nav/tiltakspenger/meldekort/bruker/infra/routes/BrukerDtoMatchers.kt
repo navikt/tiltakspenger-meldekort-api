@@ -12,6 +12,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortStatusDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldeperiode.Meldeperiode.Companion.kanFyllesUtFraOgMed
 import no.nav.tiltakspenger.meldekort.utils.toNorskUkenummer
+import no.nav.tiltakspenger.objectmothers.ObjectMother
 import java.time.DayOfWeek
 import java.time.LocalDateTime
 
@@ -32,6 +33,8 @@ fun BrukerDTO.UtenSak.shouldBe(
  * - innsendt: sjekkes for null/ikke-null, men eksakt tidspunkt kopieres fra actual
  *
  * Null i expected skal alltid matche null i actual (og vice versa).
+ *
+ * @param navn default er navnet `PersonClientFake` returnerer for alle brukere.
  */
 fun BrukerDTO.MedSak.shouldBe(
     nesteMeldekort: MeldekortTilBrukerDTO? = null,
@@ -39,6 +42,7 @@ fun BrukerDTO.MedSak.shouldBe(
     arenaMeldekortStatus: ArenaMeldekortStatusDTO = ArenaMeldekortStatusDTO.UKJENT,
     harSoknadUnderBehandling: Boolean = false,
     kanSendeInnHelgForMeldekort: Boolean = false,
+    navn: NavnDTO? = ObjectMother.navn().tilDTO(),
 ) {
     this shouldBe BrukerDTO.MedSak(
         nesteMeldekort = nesteMeldekort?.kopierGenererteFelterFra(this.nesteMeldekort),
@@ -46,6 +50,7 @@ fun BrukerDTO.MedSak.shouldBe(
         arenaMeldekortStatus = arenaMeldekortStatus,
         harSoknadUnderBehandling = harSoknadUnderBehandling,
         kanSendeInnHelgForMeldekort = kanSendeInnHelgForMeldekort,
+        navn = navn,
     )
     this.harSak.shouldBeTrue()
 }

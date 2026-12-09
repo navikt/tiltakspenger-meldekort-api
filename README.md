@@ -195,6 +195,7 @@ Eksempler:
 - Dokarkiv request-format: `meldekort/journalføring/infra/JournalpostRequest.kt`
 - Pdfgenrs-adapter: `meldekort/journalføring/infra/PdfgenrsClientImpl.kt`
 - Arena-adapter: `meldekort/arena/infra/ArenaMeldekortHttpClient.kt`
+- PDL-adapter (brukerens navn): `meldekort/person/infra/PdlPersonHttpClient.kt`
 
 Domenet bør kun forholde seg til porten og domenemodeller.
 Adapteren mapper mellom ekstern DTO og domenemodell.

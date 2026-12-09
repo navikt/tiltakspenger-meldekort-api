@@ -82,6 +82,7 @@ spec:
       external:
         - host: {{outboundExternalUrls.dokarkiv}}
         - host: {{outboundExternalUrls.arenaMeldekortService}}
+        - host: {{outboundExternalUrls.pdl}}
     inbound:
       rules:
         - application: tiltakspenger-meldekort

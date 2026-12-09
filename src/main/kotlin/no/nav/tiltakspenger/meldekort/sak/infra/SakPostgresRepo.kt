@@ -12,6 +12,7 @@ import no.nav.tiltakspenger.meldekort.arena.infra.tilArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.arena.infra.tilDb
 import no.nav.tiltakspenger.meldekort.meldekortvedtak.infra.MeldekortvedtakPostgresRepo
 import no.nav.tiltakspenger.meldekort.meldeperiode.infra.MeldeperiodePostgresRepo
+import no.nav.tiltakspenger.meldekort.person.BrukerNavn
 import no.nav.tiltakspenger.meldekort.sak.Sak
 import no.nav.tiltakspenger.meldekort.sak.SakRepo
 
@@ -52,6 +53,30 @@ class SakPostgresRepo(
                     """,
                     "id" to id.toString(),
                     "arena_meldekort_status" to arenaStatus.tilDb(),
+                ).asUpdate,
+            )
+        }
+    }
+
+    override fun oppdaterNavn(
+        id: SakId,
+        navn: BrukerNavn,
+        sessionContext: SessionContext?,
+    ) {
+        sessionFactory.withSession(sessionContext) { session ->
+            session.run(
+                sqlQuery(
+                    """
+                    update sak set
+                        fornavn = :fornavn,
+                        mellomnavn = :mellomnavn,
+                        etternavn = :etternavn
+                    where id = :id
+                    """,
+                    "id" to id.toString(),
+                    "fornavn" to navn.fornavn,
+                    "mellomnavn" to navn.mellomnavn,
+                    "etternavn" to navn.etternavn,
                 ).asUpdate,
             )
         }

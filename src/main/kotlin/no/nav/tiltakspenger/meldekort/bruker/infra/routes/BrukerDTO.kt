@@ -4,6 +4,7 @@ import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.bruker.Bruker
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.tilMeldekortTilBrukerDTO
+import no.nav.tiltakspenger.meldekort.person.BrukerNavn
 import java.time.Clock
 
 /**
@@ -19,6 +20,7 @@ sealed interface BrukerDTO {
         val arenaMeldekortStatus: ArenaMeldekortStatusDTO,
         val harSoknadUnderBehandling: Boolean,
         val kanSendeInnHelgForMeldekort: Boolean,
+        val navn: NavnDTO?,
     ) : BrukerDTO {
         override val harSak = true
     }
@@ -29,6 +31,18 @@ sealed interface BrukerDTO {
         override val harSak = false
     }
 }
+
+data class NavnDTO(
+    val fornavn: String,
+    val mellomnavn: String?,
+    val etternavn: String,
+)
+
+fun BrukerNavn.tilDTO(): NavnDTO = NavnDTO(
+    fornavn = fornavn,
+    mellomnavn = mellomnavn,
+    etternavn = etternavn,
+)
 
 enum class ArenaMeldekortStatusDTO {
     UKJENT,
@@ -51,6 +65,7 @@ private fun Bruker.MedSak.tilBrukerDTO(clock: Clock): BrukerDTO.MedSak {
         arenaMeldekortStatus = sak.arenaMeldekortStatus.tilDTO(),
         harSoknadUnderBehandling = harSoknadUnderBehandling,
         kanSendeInnHelgForMeldekort = kanSendeInnHelgForMeldekort,
+        navn = navn?.tilDTO(),
     )
 }
 

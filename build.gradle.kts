@@ -110,6 +110,7 @@ dependencies {
     implementation("no.nav.tiltakspenger.libs:meldekort:${felleslibVersion}")
     implementation("no.nav.tiltakspenger.libs:meldekort-dtos:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:periodisering:$felleslibVersion")
+    implementation("no.nav.tiltakspenger.libs:personklient-infrastruktur:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:persistering-infrastruktur:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:persistering-domene:$felleslibVersion")
     implementation("no.nav.tiltakspenger.libs:texas:$felleslibVersion")

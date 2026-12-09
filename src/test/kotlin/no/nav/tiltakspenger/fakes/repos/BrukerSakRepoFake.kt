@@ -21,10 +21,12 @@ class BrukerSakRepoFake(
     ): SakForBruker? {
         val sak = sakRepoFake.alleSaker().firstOrNull { it.fnr == fnr } ?: return null
         return SakForBruker(
+            id = sak.id,
             fnr = sak.fnr,
             arenaMeldekortStatus = sak.arenaMeldekortStatus,
             harSoknadUnderBehandling = sak.harSoknadUnderBehandling,
             kanSendeInnHelgForMeldekort = sak.kanSendeInnHelgForMeldekort,
+            navn = sakRepoFake.hentNavn(sak.id),
         )
     }
 }

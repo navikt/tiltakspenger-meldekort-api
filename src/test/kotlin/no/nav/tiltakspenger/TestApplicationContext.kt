@@ -5,6 +5,7 @@ import io.micrometer.prometheusmetrics.PrometheusConfig
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.tiltakspenger.fakes.clients.ArenaMeldekortClientFake
 import no.nav.tiltakspenger.fakes.clients.DokarkivClientFake
+import no.nav.tiltakspenger.fakes.clients.PersonClientFake
 import no.nav.tiltakspenger.fakes.clients.SaksbehandlingClientFake
 import no.nav.tiltakspenger.fakes.clients.TmsMikrofrontendClientFake
 import no.nav.tiltakspenger.fakes.clients.TmsVarselClientFake
@@ -75,6 +76,7 @@ sealed class TestApplicationContext(
     override val dokarkivClient = DokarkivClientFake(journalpostIdGenerator)
     override val saksbehandlingClient = SaksbehandlingClientFake()
     override val arenaMeldekortClient = ArenaMeldekortClientFake()
+    override val personClient = PersonClientFake()
 
     fun nesteSaksnummer(): String = saksnummergenerator.generer()
 

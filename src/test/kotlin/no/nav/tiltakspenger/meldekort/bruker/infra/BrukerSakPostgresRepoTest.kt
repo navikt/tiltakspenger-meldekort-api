@@ -22,11 +22,26 @@ class BrukerSakPostgresRepoTest {
             helper.lagreSak(sak)
 
             helper.brukerSakPostgresRepo.hentForBruker(sak.fnr) shouldBe SakForBruker(
+                id = sak.id,
                 fnr = sak.fnr,
                 arenaMeldekortStatus = ArenaMeldekortStatus.HAR_MELDEKORT,
                 harSoknadUnderBehandling = true,
                 kanSendeInnHelgForMeldekort = true,
+                navn = null,
             )
+        }
+    }
+
+    @Test
+    fun `hentForBruker returnerer navnet som er lagret med oppdaterNavn`() {
+        withMigratedDb(runIsolated = false) { helper ->
+            val sak = ObjectMother.sak(fnr = helper.nesteFnr())
+            helper.lagreSak(sak)
+            val navn = ObjectMother.navn(mellomnavn = "Mellom")
+
+            helper.sakPostgresRepo.oppdaterNavn(sak.id, navn)
+
+            helper.brukerSakPostgresRepo.hentForBruker(sak.fnr)?.navn shouldBe navn
         }
     }
 

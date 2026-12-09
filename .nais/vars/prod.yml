@@ -11,6 +11,7 @@ kafka-pool: "nav-prod"
 outboundExternalUrls:
   dokarkiv: dokarkiv.prod-fss-pub.nais.io
   arenaMeldekortService: meldekortservice.prod-fss-pub.nais.io
+  pdl: pdl-api.prod-fss-pub.nais.io
 arenaMeldekortServiceApp: meldekortservice
 accessPolicyInbound:
   arenaMeldekortFrontend:

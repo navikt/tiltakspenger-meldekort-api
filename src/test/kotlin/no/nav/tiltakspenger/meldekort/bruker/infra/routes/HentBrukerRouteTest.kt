@@ -1,5 +1,6 @@
 package no.nav.tiltakspenger.meldekort.bruker.infra.routes
 
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.dato.januar
@@ -10,6 +11,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortDagStatusDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortStatusDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.routes.sendInnNesteMeldekort
 import no.nav.tiltakspenger.meldekort.mottak.infra.routes.mottaSakRequest
+import no.nav.tiltakspenger.objectmothers.ObjectMother
 import no.nav.tiltakspenger.objectmothers.ObjectMother.arenaMeldekort
 import no.nav.tiltakspenger.objectmothers.ObjectMother.arenaMeldekortOversikt
 import no.nav.tiltakspenger.objectmothers.ObjectMother.meldeperiodeDto
@@ -59,6 +61,43 @@ class HentBrukerRouteTest {
                     kanSendes = null,
                 ),
             )
+        }
+    }
+
+    @Test
+    fun `hentBruker - henter navn fra PDL første gang og bruker lagret navn deretter`() = runTest {
+        withTestApplicationContext(clock = tikkendeKlokke1mars2025()) { tac ->
+            val sak = mottaSakRequest(tac = tac)
+            val navn = ObjectMother.navn(fornavn = "Kari", mellomnavn = "Mellom", etternavn = "Hansen")
+            tac.personClient.leggTilNavn(sak.fnr, navn)
+
+            hentBrukerMedSakRequest(fnr = sak.fnr.verdi)!!.navn shouldBe navn.tilDTO()
+            tac.personClient.leggTilNavn(sak.fnr, ObjectMother.navn(fornavn = "Nytt"))
+            hentBrukerMedSakRequest(fnr = sak.fnr.verdi)!!.navn shouldBe navn.tilDTO()
+
+            tac.personClient.antallKall() shouldBe 1
+        }
+    }
+
+    @Test
+    fun `hentBruker - returnerer bruker uten navn når PDL feiler, og prøver igjen neste gang`() = runTest {
+        withTestApplicationContext(clock = tikkendeKlokke1mars2025()) { tac ->
+            val sak = mottaSakRequest(tac = tac)
+            tac.personClient.leggTilFeil(sak.fnr)
+
+            hentBrukerMedSakRequest(fnr = sak.fnr.verdi)!!.navn shouldBe null
+            hentBrukerMedSakRequest(fnr = sak.fnr.verdi)!!.navn shouldBe null
+
+            tac.personClient.antallKall() shouldBe 2
+        }
+    }
+
+    @Test
+    fun `hentBruker - henter ikke navn for bruker uten sak`() = runTest {
+        withTestApplicationContext(clock = tikkendeKlokke1mars2025()) { tac ->
+            hentBrukerUtenSakRequest(fnr = tac.nesteFnr().verdi)
+
+            tac.personClient.antallKall() shouldBe 0
         }
     }
 

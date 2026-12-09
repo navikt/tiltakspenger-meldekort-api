@@ -8,9 +8,20 @@ import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.meldekortvedtak.Meldekortvedtak
 import no.nav.tiltakspenger.meldekort.meldeperiode.Meldeperiode
 import no.nav.tiltakspenger.meldekort.mottak.MottattSak
+import no.nav.tiltakspenger.meldekort.person.BrukerNavn
 import no.nav.tiltakspenger.meldekort.sak.Sak
 
 interface SakMother {
+
+    fun navn(
+        fornavn: String = "Ola",
+        mellomnavn: String? = null,
+        etternavn: String = "Nordmann",
+    ): BrukerNavn = BrukerNavn(
+        fornavn = fornavn,
+        mellomnavn = mellomnavn,
+        etternavn = etternavn,
+    )
 
     fun sak(
         id: SakId = SakId.random(),

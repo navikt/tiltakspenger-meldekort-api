@@ -4,6 +4,7 @@ import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
 import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
+import no.nav.tiltakspenger.meldekort.person.BrukerNavn
 
 interface SakRepo {
 
@@ -16,6 +17,12 @@ interface SakRepo {
     fun oppdaterArenaStatus(
         id: SakId,
         arenaStatus: ArenaMeldekortStatus,
+        sessionContext: SessionContext? = null,
+    )
+
+    fun oppdaterNavn(
+        id: SakId,
+        navn: BrukerNavn,
         sessionContext: SessionContext? = null,
     )
 

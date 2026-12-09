@@ -21,6 +21,7 @@ import java.time.format.DateTimeFormatter
  * Ingen serializer brukes til forventet JSON.
  *
  * Brukerfeltene og meldekortlisten har defaults — uten eksplisitte meldekort asserter man mot tom liste.
+ * Navnet er det `PersonClientFake` returnerer for alle brukere.
  */
 fun String.shouldBeAlleMeldekortJson(
     nesteMeldekort: MeldekortTilBrukerDTO? = null,
@@ -68,6 +69,11 @@ private fun brukerMedSakToJson(
           "arenaMeldekortStatus": "${arenaMeldekortStatus.name}",
           "harSoknadUnderBehandling": $harSoknadUnderBehandling,
           "kanSendeInnHelgForMeldekort": $kanSendeInnHelgForMeldekort,
+          "navn": {
+            "fornavn": "Ola",
+            "mellomnavn": null,
+            "etternavn": "Nordmann"
+          },
           "harSak": true
         }
     """.trimIndent()
