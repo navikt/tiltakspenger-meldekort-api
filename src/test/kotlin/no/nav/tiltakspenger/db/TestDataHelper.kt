@@ -56,6 +56,6 @@ private val testDatabaseManager = TestDatabaseManager()
  * @param runIsolated Tømmer databasen før denne testen for kjøre i isolasjon.
  *        Brukes når man gjør operasjoner på tvers av saker.
  */
-fun withMigratedDb(runIsolated: Boolean = true, clock: Clock = TikkendeKlokke(), test: (TestDataHelper) -> Unit) {
+fun withMigratedDb(runIsolated: Boolean = false, clock: Clock = TikkendeKlokke(), test: (TestDataHelper) -> Unit) {
     testDatabaseManager.withMigratedDbTestDataHelper(runIsolated = runIsolated, clock = clock, test = test)
 }

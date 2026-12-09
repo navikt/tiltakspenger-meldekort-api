@@ -5,6 +5,7 @@ import arrow.core.right
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.lagreMeldeperiode
 import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.common.fixedClock
@@ -51,7 +52,9 @@ class LagreMeldekortFraBrukerServiceTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `Lagrer innsendt meldekort gjennom hele tjenesten mot ekte database`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = tikkendeKlokke1mars2025(), runIsolated = true) { tac ->
             val meldekort = tac.lagMeldekort(
                 ObjectMother.meldeperiode(periode = gyldigPeriode, opprettet = nå(tac.clock)),

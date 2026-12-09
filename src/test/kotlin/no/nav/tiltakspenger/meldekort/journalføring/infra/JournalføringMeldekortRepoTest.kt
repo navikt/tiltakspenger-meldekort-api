@@ -2,6 +2,7 @@ package no.nav.tiltakspenger.meldekort.journalføring.infra
 
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.db.withMigratedDb
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.fixedClockAt
@@ -52,8 +53,10 @@ class JournalføringMeldekortRepoTest {
     @Nested
     inner class HentDeSomSkalJournalføres {
         @Test
+        @IsolatedDatabaseTest
         fun `returnerer mottatte meldekort uten journalpostId`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val mottattMeldekort = ObjectMother.meldekort(
@@ -72,8 +75,10 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `ekskluderer ikke-mottatte meldekort`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val ikkeMottattMeldekort = ObjectMother.meldekort(
@@ -89,8 +94,10 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `ekskluderer allerede journalførte meldekort`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val meldekort = ObjectMother.meldekort(
@@ -108,8 +115,10 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `returnerer eldste mottatte meldekort først`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val nyeste = ObjectMother.meldekort(
@@ -128,8 +137,10 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `holder igjen nyere meldekort på samme sak til det eldre er journalført`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val eldste = ObjectMother.meldekort(
@@ -154,8 +165,10 @@ class JournalføringMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `respekterer limit`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val førstePeriode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
 

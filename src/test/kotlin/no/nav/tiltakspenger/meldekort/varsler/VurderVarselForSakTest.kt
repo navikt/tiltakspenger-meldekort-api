@@ -5,14 +5,13 @@ import arrow.core.right
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.mockk
 import no.nav.tiltakspenger.libs.common.FnrGenerator
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.fixedClockAt
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeId
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
-import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
+import no.nav.tiltakspenger.libs.persistering.test.common.TestSessionFactory
 import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.sak.Sak
 import org.junit.jupiter.api.Test
@@ -482,5 +481,5 @@ class VurderVarselForSakTest {
         sistEndret = aktiveringstidspunkt,
     )
 
-    private fun medTransaksjon(block: (SessionContext) -> Unit) = block(mockk<TransactionContext>(relaxed = true))
+    private fun medTransaksjon(block: (SessionContext) -> Unit) = block(TestSessionFactory.transactionContext)
 }

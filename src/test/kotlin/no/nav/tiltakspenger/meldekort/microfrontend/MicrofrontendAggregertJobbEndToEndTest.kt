@@ -10,6 +10,7 @@ import io.kotest.matchers.string.shouldContain
 import io.ktor.server.testing.ApplicationTestBuilder
 import no.nav.tiltakspenger.Loggfanger
 import no.nav.tiltakspenger.TestApplicationContextMedPostgres
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.fakes.clients.TmsMikrofrontendClientFake
 import no.nav.tiltakspenger.fakes.clients.TmsMikrofrontendClientFake.MicrofrontendBruker
 import no.nav.tiltakspenger.libs.common.SakId
@@ -46,7 +47,9 @@ class MicrofrontendAggregertJobbEndToEndTest {
     private val opprettet: LocalDateTime = 15.april(2025).atTime(10, 0)
 
     @Test
+    @IsolatedDatabaseTest
     fun `aktiverer og inaktiverer flaggede saker og fjerner flagget`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(runIsolated = true) { tac ->
             val medRett = mottaSak(tac)
             val utenRett = mottaSakUtenRett(tac)
@@ -64,7 +67,9 @@ class MicrofrontendAggregertJobbEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `melder ikke til Min side når status allerede stemmer`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(runIsolated = true) { tac ->
             val medRett = mottaSak(tac)
             val utenRett = mottaSakUtenRett(tac)
@@ -82,7 +87,9 @@ class MicrofrontendAggregertJobbEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `inaktiverer kortet ved neste kjøring etter at bruker har sendt inn`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(runIsolated = true) { tac ->
             val sak = mottaSak(tac)
             tac.vurderMicrofrontendJobb.vurderMicrofrontendForFlaggedeSaker()
@@ -97,7 +104,9 @@ class MicrofrontendAggregertJobbEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `beholder flagget for saker der meldingen til Min side feiler`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(runIsolated = true) { tac ->
             val vellykket = mottaSak(tac)
             val feilet = mottaSak(tac)
@@ -119,7 +128,9 @@ class MicrofrontendAggregertJobbEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `henter saken som har vært flagget lengst først og respekterer limit`() {
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(runIsolated = true) { tac ->
             val først = mottaSak(tac)
             val sist = mottaSak(tac)

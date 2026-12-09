@@ -3,19 +3,19 @@ package no.nav.tiltakspenger.meldekort.varsler.infra
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
-import io.mockk.every
-import io.mockk.just
-import io.mockk.mockk
-import io.mockk.runs
 import no.nav.tiltakspenger.libs.common.FnrGenerator
-import no.nav.tiltakspenger.libs.kafka.infra.Producer
 import no.nav.tiltakspenger.meldekort.varsler.VarselId
 import no.nav.tms.varsel.builder.BuilderEnvironment
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.parallel.Isolated
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/**
+ * [BuilderEnvironment] i `no.nav.tms.varsel.builder` er en global singleton, så disse testene må kjøre isolert fra hverandre under parallellkjøring.
+ */
+@Isolated
 class TmsVarselClientImplTest {
     private val fnrGenerator = FnrGenerator()
     private val fnr = fnrGenerator.generer()
@@ -74,14 +74,10 @@ class TmsVarselClientImplTest {
         payloads shouldBe emptyList()
     }
 
-    private fun nyClient(payloads: MutableList<String>): TmsVarselClientImpl {
-        val kafkaProducer = mockk<Producer<String, String>>()
-        every { kafkaProducer.produce(any(), any(), capture(payloads)) } just runs
-
-        return TmsVarselClientImpl(
-            kafkaProducer = kafkaProducer,
+    private fun nyClient(payloads: MutableList<String>): TmsVarselClientImpl =
+        TmsVarselClientImpl(
             topicName = "topic",
             meldekortFrontendUrl = "https://www.nav.no/meldekort",
+            produserMelding = { _, _, payload -> payloads.add(payload) },
         )
-    }
 }

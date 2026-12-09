@@ -6,7 +6,6 @@ val mainClassFile = "no.nav.tiltakspenger.meldekort.infra.ApplicationKt"
 
 val ktorVersion = "3.6.0"
 val micrometerVersion = "1.17.1"
-val mockkVersion = "1.14.11"
 val jackson2Version = "2.22.4"
 val lz4Version = "1.12.0"
 val felleslibVersion = "0.0.20261209134632"
@@ -153,8 +152,6 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.junit.jupiter:junit-jupiter-params")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("io.mockk:mockk:$mockkVersion")
-    testImplementation("io.mockk:mockk-dsl-jvm:$mockkVersion")
 
     testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
     testImplementation("io.kotest:kotest-assertions-json:$kotestVersion")
@@ -270,6 +267,9 @@ tasks {
         useJUnitPlatform()
         // https://phauer.com/2018/best-practices-unit-testing-kotlin/
         systemProperty("junit.jupiter.testinstance.lifecycle.default", "per_class")
+        systemProperty("junit.jupiter.execution.parallel.enabled", "true")
+        systemProperty("junit.jupiter.execution.parallel.mode.default", "concurrent")
+        systemProperty("junit.jupiter.execution.parallel.mode.classes.default", "concurrent")
         // Samme tidssone som i NAIS (TZ i Dockerfile), slik at tester fanger feil ved overgang mellom sommertid og normaltid.
         systemProperty("user.timezone", "Europe/Oslo")
         // https://github.com/mockito/mockito/issues/3037#issuecomment-1588199599

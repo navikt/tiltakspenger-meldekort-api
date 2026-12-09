@@ -33,9 +33,6 @@ import org.junit.jupiter.api.Test
  */
 class DevRoutesTest {
 
-    // Torsdag 1. mai 2025. Inneværende meldeperiode-mandag er 28. april 2025.
-    private val klokke = TikkendeKlokke(fixedClockAt(1.mai(2025)))
-
     @Test
     fun `oppretter sak med 2 meldeperioder bakover og 2 fremover som default`() = runTest {
         withDevApp { tac ->
@@ -115,6 +112,8 @@ class DevRoutesTest {
     }
 
     private fun withDevApp(block: suspend io.ktor.server.testing.ApplicationTestBuilder.(TestApplicationContextMedInMemoryDb) -> Unit) {
+        // Torsdag 1. mai 2025. Inneværende meldeperiode-mandag er 28. april 2025.
+        val klokke = TikkendeKlokke(fixedClockAt(1.mai(2025)))
         testApplication {
             val tac = TestApplicationContextMedInMemoryDb(clock = klokke)
             application {

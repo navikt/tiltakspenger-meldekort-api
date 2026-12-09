@@ -1,6 +1,7 @@
 package no.nav.tiltakspenger.meldekort.sending.infra
 
 import io.kotest.matchers.shouldBe
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.db.withMigratedDb
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.fixedClockAt
@@ -22,8 +23,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
     @Nested
     inner class HentMeldekortForSendingTilSaksbehandling {
         @Test
+        @IsolatedDatabaseTest
         fun `returnerer mottatte og journalførte meldekort som ikke er sendt`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
@@ -49,8 +52,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `returnerer eldste mottatte meldekort først`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
@@ -72,8 +77,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `holder igjen nyere meldekort på samme sak til det eldre er sendt`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
@@ -103,8 +110,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `ekskluderer meldekort uten journalpostId`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val meldekort = ObjectMother.meldekort(
@@ -121,8 +130,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `ekskluderer ikke-mottatte meldekort`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
                 val meldekort = ObjectMother.meldekort(
@@ -141,8 +152,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
     @Nested
     inner class MarkerSendtTilSaksbehandling {
         @Test
+        @IsolatedDatabaseTest
         fun `meldekort forsvinner fra hentMeldekortForSendingTilSaksbehandling etter markering`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val periode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))
@@ -170,8 +183,10 @@ class SendTilSaksbehandlingMeldekortRepoTest {
         }
 
         @Test
+        @IsolatedDatabaseTest
         fun `markerer kun spesifikt meldekort som sendt`() {
-            withMigratedDb(clock = fixedClockAt(1.mars(2025))) { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true, clock = fixedClockAt(1.mars(2025))) { helper ->
                 val sendRepo = helper.sendMeldekortPostgresRepo
                 val journalføringRepo = helper.journalføringPostgresRepo
                 val førstePeriode = Periode(fraOgMed = 6.januar(2025), tilOgMed = 19.januar(2025))

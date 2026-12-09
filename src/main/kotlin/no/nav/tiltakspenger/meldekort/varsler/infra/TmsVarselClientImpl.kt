@@ -2,7 +2,6 @@ package no.nav.tiltakspenger.meldekort.varsler.infra
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
-import no.nav.tiltakspenger.libs.kafka.infra.Producer
 import no.nav.tiltakspenger.libs.tid.zoneIdOslo
 import no.nav.tiltakspenger.meldekort.varsler.SendtVarselMetadata
 import no.nav.tiltakspenger.meldekort.varsler.VarselClient
@@ -24,9 +23,9 @@ import java.time.ZonedDateTime
  * @link https://navikt.github.io/tms-dokumentasjon/varsler/
  */
 class TmsVarselClientImpl(
-    private val kafkaProducer: Producer<String, String>,
     private val topicName: String,
     private val meldekortFrontendUrl: String,
+    private val produserMelding: (topic: String, key: String, value: String) -> Unit,
 ) : VarselClient {
     private val logger = KotlinLogging.logger {}
 
@@ -53,7 +52,7 @@ class TmsVarselClientImpl(
      */
     override fun sendVarsel(varselId: VarselId, metadata: SendtVarselMetadata) {
         logger.info { "Sender varsel med id $varselId" }
-        kafkaProducer.produce(topicName, varselId.toString(), metadata.jsonRequest)
+        produserMelding(topicName, varselId.toString(), metadata.jsonRequest)
     }
 
     /**
@@ -63,7 +62,7 @@ class TmsVarselClientImpl(
         logger.info { "Inaktiverer varsel $varselId" }
         val inaktiveringHendelse = inaktiverVarselOppgave(varselId)
 
-        kafkaProducer.produce(topicName, varselId.toString(), inaktiveringHendelse)
+        produserMelding(topicName, varselId.toString(), inaktiveringHendelse)
     }
 
     private fun opprettVarselOppgave(

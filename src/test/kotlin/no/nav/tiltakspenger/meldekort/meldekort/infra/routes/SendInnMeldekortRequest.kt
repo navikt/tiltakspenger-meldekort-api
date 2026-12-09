@@ -1,6 +1,5 @@
 package no.nav.tiltakspenger.meldekort.meldekort.infra.routes
 
-import io.kotest.matchers.shouldNotBe
 import io.ktor.server.testing.ApplicationTestBuilder
 import no.nav.tiltakspenger.TestApplicationContext
 import no.nav.tiltakspenger.libs.common.MeldekortId
@@ -46,40 +45,6 @@ suspend fun ApplicationTestBuilder.sendInnNesteMeldekort(
         },
         locale = locale,
     )
-    return sendInnMeldekortRequest(
-        tac = tac,
-        requestDto = requestBody,
-        fnr = Fnr.fromString(fnr),
-        runJobs = runJobs,
-        jwt = jwt,
-        forventet = forventet,
-    )
-}
-
-/**
- * Henter brukerens neste meldekort via [hentBrukerMedSakRequest], bygger request-body, sender inn via [sendInnMeldekortRequest], og returnerer nyttig info for videre kjeding.
- */
-@Suppress("unused")
-suspend fun ApplicationTestBuilder.sendInnMeldekortViaBruker(
-    tac: TestApplicationContext,
-    meldekortId: MeldekortId,
-    dager: List<MeldekortDagFraBrukerDTO>,
-    locale: String? = null,
-    fnr: String,
-    runJobs: Boolean = true,
-    jwt: String? = JwtGenerator().createJwtForUser(fnr = fnr),
-    forventet: ForventetRespons? = ForventetRespons.tom(200),
-): Pair<Sak, BrukersMeldekort>? {
-    val bruker = hentBrukerMedSakRequest(fnr, jwt)!!
-    val nesteMeldekort = bruker.nesteMeldekort
-    nesteMeldekort shouldNotBe null
-
-    val requestBody = MeldekortFraBrukerDTO(
-        id = meldekortId.toString(),
-        dager = dager,
-        locale = locale,
-    )
-
     return sendInnMeldekortRequest(
         tac = tac,
         requestDto = requestBody,

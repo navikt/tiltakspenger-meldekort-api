@@ -21,8 +21,11 @@ import no.nav.tiltakspenger.libs.konsist.IngenLocalDateTimeNow
 import no.nav.tiltakspenger.libs.konsist.IngenLokaleJacksonMappere
 import no.nav.tiltakspenger.libs.konsist.IngenMuterbareTestfelter
 import no.nav.tiltakspenger.libs.konsist.IngenNowUtenClock
+import no.nav.tiltakspenger.libs.konsist.IsolertDatabasetestKonvensjon
 import no.nav.tiltakspenger.libs.konsist.JsonbSkriving
 import no.nav.tiltakspenger.libs.konsist.LoggmaskertDeklarererToString
+import no.nav.tiltakspenger.libs.konsist.RouteBuilderKontrakt
+import no.nav.tiltakspenger.libs.konsist.Testparallellitet
 import no.nav.tiltakspenger.libs.konsist.TilstandsfulleTyperBareIKlasser
 import no.nav.tiltakspenger.libs.konsist.WireMockKunForWireFormat
 import org.junit.jupiter.api.Test
@@ -241,6 +244,48 @@ class FellesArkitekturKonsistTest {
     @Test
     fun `ingen backticks uten mellomrom`() {
         IngenBackticksUtenMellomrom.assert(Konsist.scopeFromProject())
+    }
+
+    @Test
+    fun `testparallellitet er konfigurert likt i build-gradle-kts og junit-platform-properties`() {
+        Testparallellitet.assert(
+            repoRot(),
+            ekstraInnstillinger = mapOf("junit.jupiter.testinstance.lifecycle.default" to "per_class"),
+        )
+    }
+
+    @Test
+    fun `alle isolerte databasetester har IsolatedDatabaseTest-annotasjon`() {
+        IsolertDatabasetestKonvensjon.assertRunIsolatedHarAnnotasjon(Konsist.scopeFromTest())
+    }
+
+    @Test
+    fun `alle isolerte databasetester begrunner hvorfor de er isolerte`() {
+        IsolertDatabasetestKonvensjon.assertRunIsolatedHarBegrunnelse(Konsist.scopeFromTest())
+    }
+
+    @Test
+    fun `route-buildere i test bruker ForventetRespons i stedet for flate forventet-parametre`() {
+        RouteBuilderKontrakt.assertForventetParametre(
+            Konsist.scopeFromTest(),
+            builderFilPredikat = { fil -> fil.path.endsWith("Request.kt") && "/infra/routes/" in fil.path },
+        )
+    }
+
+    @Test
+    fun `route-buildere i test har ingen ReturnerRespons-overloads`() {
+        RouteBuilderKontrakt.assertIngenReturnerResponsFunksjoner(
+            Konsist.scopeFromTest(),
+            builderFilPredikat = { fil -> fil.path.endsWith("Request.kt") && "/infra/routes/" in fil.path },
+        )
+    }
+
+    @Test
+    fun `route-buildere i test har ingen skjulte assertions`() {
+        RouteBuilderKontrakt.assertIngenAssertionsIBuildere(
+            Konsist.scopeFromTest(),
+            builderFilPredikat = { fil -> fil.path.endsWith("Request.kt") && "/infra/routes/" in fil.path },
+        )
     }
 
     /** Enmodul-repo: testens arbeidskatalog er repo-rota. */

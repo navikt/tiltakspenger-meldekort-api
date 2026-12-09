@@ -3,8 +3,6 @@ package no.nav.tiltakspenger.meldekort.varsler
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
-import io.mockk.mockk
 import no.nav.tiltakspenger.fakes.SakVarselRepoFake
 import no.nav.tiltakspenger.fakes.VarselRepoFake
 import no.nav.tiltakspenger.fakes.clients.TmsVarselClientFake
@@ -13,9 +11,7 @@ import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.fixedClockAt
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.common.random
-import no.nav.tiltakspenger.libs.persistering.domene.SessionFactory
-import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
-import no.nav.tiltakspenger.meldekort.varsler.VarselId
+import no.nav.tiltakspenger.libs.persistering.test.common.TestSessionFactory
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 
@@ -49,7 +45,7 @@ class InaktiverVarslerServiceTest {
             varselRepo = varselRepo,
             sakVarselRepo = SakVarselRepoFake(SakRepoFake()),
             varselClient = varselClient,
-            sessionFactory = sessionFactory(),
+            sessionFactory = TestSessionFactory(),
             clock = clock,
         )
 
@@ -84,19 +80,5 @@ class InaktiverVarslerServiceTest {
             skalInaktiveresTidspunkt = skalAktiveresTidspunkt.plusHours(1),
             skalInaktiveresBegrunnelse = "test",
         )
-    }
-
-    private fun sessionFactory(): SessionFactory {
-        val transactionContext = mockk<TransactionContext>(relaxed = true)
-        return mockk<SessionFactory>().also { sessionFactory ->
-            every {
-                sessionFactory.withTransactionContext(
-                    disableSessionCounter = any(),
-                    action = any<Function1<TransactionContext, Unit>>(),
-                )
-            } answers {
-                secondArg<Function1<TransactionContext, Unit>>().invoke(transactionContext)
-            }
-        }
     }
 }

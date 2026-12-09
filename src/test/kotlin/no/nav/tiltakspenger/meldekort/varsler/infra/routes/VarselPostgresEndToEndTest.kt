@@ -8,6 +8,7 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import no.nav.tiltakspenger.Loggfanger
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.lagreMeldekortvedtak
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.TikkendeKlokke
@@ -47,10 +48,12 @@ import java.time.temporal.ChronoUnit
 class VarselPostgresEndToEndTest {
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest oppretter og aktiverer varsel når meldekortet kan sendes inn`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -72,10 +75,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest oppretter ikke tilbakedatert varsel når meldekortet kunne sendes inn tidligere samme virkedag`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atTime(10, 30)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -98,10 +103,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest planlegger varsel til neste virkedag kl 09 når meldekortet kunne sendes inn tidligere men nå er etter stengetid`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(7.mars(2025).atTime(18, 0)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -124,9 +131,11 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest med ingen meldeperioder oppretter ingen varsler`() {
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -143,10 +152,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest oppretter et planlagt varsel når meldekortet ikke kan sendes inn enda`() {
         val periode = 10 til 23.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -167,7 +178,9 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `vurder varsel oppretter ikke varsel når meldekortvedtak finnes selv om bruker aldri sendte inn og meldeperioden får ny versjon`() {
+        // Aggregert spørring på tvers av saker.
         // Scenario:
         //   1. Saksbehandling-api sender sak med meldeperiode v1 (rammevedtak).
         //      Bruker sender ikke inn.
@@ -249,11 +262,13 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest med fremtidig meldeperiode inaktiverer varselet når ny versjon opphører perioden`() {
         val periode = 10 til 23.mars(2025)
         val opprettet = 1.mars(2025).atHour(10)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val førsteMeldeperiode = meldeperiodeDto(
                 periode = periode,
@@ -297,7 +312,9 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest med to fremtidige meldeperioder flytter varsel når første meldeperiode opphører`() {
+        // Aggregert spørring på tvers av saker.
         val førstePeriode = 10 til 23.mars(2025)
         val andrePeriode = 24.mars(2025) til 6.april(2025)
         val opprettet = 1.mars(2025).atHour(10)
@@ -359,11 +376,13 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `mottaSakRequest flytter nytt varsel til neste dag kl 09 når samme sak allerede har sendt varsel samme dag`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val opprettet = 1.mars(2025).atHour(10)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -425,10 +444,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `sendInnNesteMeldekort inaktiverer aktivt varsel etter innsending`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -451,10 +472,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `korrigerMeldekortRequest kjører varseljobber og inaktiverer aktivt varsel`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -497,7 +520,9 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `kjørVurderVarsler lar varsel som allerede skal inaktiveres stå uendret etter korrigering av meldekort`() {
+        // Aggregert spørring på tvers av saker.
         // Uke 9+10
         val periode = 24.februar(2025) til 9.mars(2025)
         // Mandagen etter meldeperioden.
@@ -570,7 +595,9 @@ class VarselPostgresEndToEndTest {
      * Dette krever at InaktiverVarslerService re-flagger saken for vurdering etter inaktivering.
      */
     @Test
+    @IsolatedDatabaseTest
     fun `2 meldeperioder - etter innsending av første meldekort opprettes nytt varsel for andre meldeperiode`() {
+        // Aggregert spørring på tvers av saker.
         val førstePeriode = 24.februar(2025) til 9.mars(2025)
         val andrePeriode = 10 til 23.mars(2025)
         val opprettet = 1.mars(2025).atHour(10)
@@ -619,10 +646,12 @@ class VarselPostgresEndToEndTest {
      *  5. Saken plukkes opp i neste kjøring og vurderes på nytt – ingen hendelse går tapt.
      */
     @Test
+    @IsolatedDatabaseTest
     fun `optimistisk lås - flaggForVarselvurdering under pågående varseljobb bevares`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             // 1. Opprett sak og kjør varseljobbene slik at flagget settes til false (sak er vurdert).
             val sak = mottaSakRequest(
@@ -672,10 +701,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `A3 - stale aktivering etter at vurdering forberedte inaktivering kaster og sender ikke Kafka`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,
@@ -718,10 +749,12 @@ class VarselPostgresEndToEndTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `A3 - stale direkte inaktivering etter aktivering kaster og beholder aktivt varsel`() {
         val periode = 24.februar(2025) til 9.mars(2025)
         val klokke = TikkendeKlokke(fixedClockAt(10.mars(2025).atHour(10)))
 
+        // Aggregert spørring på tvers av saker.
         withTestApplicationContextAndPostgres(clock = klokke, runIsolated = true) { tac ->
             val sak = mottaSakRequest(
                 tac = tac,

@@ -1,6 +1,7 @@
 package no.nav.tiltakspenger.meldekort.sak.infra
 
 import io.kotest.matchers.shouldBe
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.db.TestDataHelper
 import no.nav.tiltakspenger.db.withMigratedDb
 import no.nav.tiltakspenger.lagreMeldeperiode
@@ -129,8 +130,10 @@ class SakPostgresRepoTest {
     inner class HentSakerUtenArenaStatus {
 
         @Test
+        @IsolatedDatabaseTest
         fun `returnerer bare saker med ukjent arena status`() {
-            withMigratedDb { helper ->
+            // Aggregert spørring på tvers av saker.
+            withMigratedDb(runIsolated = true) { helper ->
                 val sakMedUkjentStatus = ObjectMother.sak(fnr = Fnr.random(), arenaMeldekortStatus = ArenaMeldekortStatus.UKJENT)
                 val sakMedMeldekort = ObjectMother.sak(fnr = Fnr.random(), arenaMeldekortStatus = ArenaMeldekortStatus.HAR_MELDEKORT)
                 val sakUtenMeldekort = ObjectMother.sak(fnr = Fnr.random(), arenaMeldekortStatus = ArenaMeldekortStatus.HAR_IKKE_MELDEKORT)

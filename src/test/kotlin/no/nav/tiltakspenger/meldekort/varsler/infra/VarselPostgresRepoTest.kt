@@ -7,6 +7,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.db.TestDataHelper
 import no.nav.tiltakspenger.db.withMigratedDb
 import no.nav.tiltakspenger.lagreSak
@@ -117,9 +118,11 @@ class VarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `hentVarslerSomSkalAktiveres returnerer alle SkalAktiveres og respekterer limit`() {
         val klokke = 6.januar(2025).atHour(12)
-        withMigratedDb(clock = fixedClockAt(klokke)) { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true, clock = fixedClockAt(klokke)) { helper ->
             // hentSakerMedVarslerSomSkalAktiveres filtrerer på skal_aktiveres_tidspunkt <= nå, så alle kandidatene må ha skalAktiveresTidspunkt i fortiden for at testen skal dekke filtrering og limit.
             // Tidspunktene må også ligge innenfor 09:00-17:00 på en virkedag pga. invarianter på Varsel.SkalAktiveres.
             val eldst = skalAktiveres(sakId = SakId.random(), saksnummer = "sak-a", fnr = Fnr.random(), skalAktiveresTidspunkt = klokke.minusHours(3), opprettet = klokke.minusHours(3))
@@ -139,9 +142,11 @@ class VarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `hentVarslerSomSkalInaktiveres filtrerer på tidspunkt og respekterer limit`() {
         val klokke = 6.januar(2025).atHour(12)
-        withMigratedDb(clock = fixedClockAt(klokke)) { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true, clock = fixedClockAt(klokke)) { helper ->
             val sammeSakId = SakId.random()
             val sammeSakFnr = Fnr.random()
             val forfallerTidlig = skalInaktiveres(sakId = sammeSakId, saksnummer = "sak-e", fnr = sammeSakFnr, skalAktiveresTidspunkt = 6.januar(2025).atTime(9, 30))

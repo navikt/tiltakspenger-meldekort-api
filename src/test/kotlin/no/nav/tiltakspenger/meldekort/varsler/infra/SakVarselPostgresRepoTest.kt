@@ -4,6 +4,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import no.nav.tiltakspenger.db.IsolatedDatabaseTest
 import no.nav.tiltakspenger.db.TestDataHelper
 import no.nav.tiltakspenger.db.withMigratedDb
 import no.nav.tiltakspenger.lagreMeldeperiode
@@ -26,8 +27,10 @@ import java.time.ZoneId
 
 class SakVarselPostgresRepoTest {
     @Test
+    @IsolatedDatabaseTest
     fun `hentSakerSomSkalVurdereVarsel returnerer bare flaggede saker prioritert på sist_flagget_tidspunkt og begrenset av limit`() {
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             // Tre saker, alle flagget ved migreringen (sist_flagget_tidspunkt = NULL).
             // Med ORDER BY sist_flagget_tidspunkt NULLS FIRST, id forventer vi at de plukkes i id-rekkefølge.
             val førsteSak = sakMedMeldeperiode()
@@ -53,8 +56,10 @@ class SakVarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `hentSakerSomSkalVurdereVarsel prioriterer first-flagged-first-served`() {
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             val gammelSak = sakMedMeldeperiode()
             val nySak = sakMedMeldeperiode()
             lagreSak(helper, gammelSak, nySak)
@@ -72,8 +77,10 @@ class SakVarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `markerVarselVurdert setter flagget til false og lagrer tidspunkt`() {
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             val sak = sakMedMeldeperiode()
             val vurdertTidspunkt = 6.januar(2025).atHour(10)
             lagreSak(helper, sak)
@@ -92,8 +99,10 @@ class SakVarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `flaggForVarselvurdering setter flagget tilbake til true`() {
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             val sak = sakMedMeldeperiode()
             val vurdertTidspunkt = 6.januar(2025).atHour(10)
             lagreSak(helper, sak)
@@ -114,8 +123,10 @@ class SakVarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `markerVarselVurdert kaster OptimistiskLåsFeil når sist_flagget_tidspunkt er endret siden lesing`() {
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             val sak = sakMedMeldeperiode()
             lagreSak(helper, sak)
 
@@ -137,13 +148,15 @@ class SakVarselPostgresRepoTest {
     }
 
     @Test
+    @IsolatedDatabaseTest
     fun `markerVarselVurdert matcher sist_flagget_tidspunkt i den doble timen ved overgang fra sommertid til normaltid`() {
         // Feilen oppstår bare når JVM-en kjører i en tidssone med sommertid, slik den gjør i NAIS.
         // Testoppgaven i build.gradle.kts setter user.timezone, så vi slipper å endre tidssonen globalt mens testene kjører.
         withClue("Testen krever at JVM-en kjører med Europe/Oslo, jf. user.timezone i build.gradle.kts") {
             ZoneId.systemDefault() shouldBe ZoneId.of("Europe/Oslo")
         }
-        withMigratedDb { helper ->
+        // Aggregert spørring på tvers av saker.
+        withMigratedDb(runIsolated = true) { helper ->
             // 02:30 norsk tid forekommer to ganger 25. oktober 2026: først som 00:30Z (sommertid) og så som 01:30Z (normaltid).
             listOf(
                 Instant.parse("2026-10-25T00:30:00.123456Z"),
