@@ -43,7 +43,7 @@ class VurderVarselService(
                 fnr = sakForVurdering.fnr,
                 sistFlaggetTidspunktVedLesing = sakForVurdering.sistFlaggetTidspunkt,
                 clock = clock,
-                sessionFactory = sessionFactory,
+                medTransaksjon = { block -> sessionFactory.withTransactionContext(action = block) },
                 hentVarsler = { varselRepo.hentVarslerForSakId(sakId) },
                 hentFørsteKjedeSomManglerInnsending = { varselMeldekortRepo.hentFørsteKjedeSomManglerInnsending(sakId) },
                 lagreVarsel = { varsel, sessionContext -> varselRepo.lagre(varsel, sessionContext = sessionContext) },

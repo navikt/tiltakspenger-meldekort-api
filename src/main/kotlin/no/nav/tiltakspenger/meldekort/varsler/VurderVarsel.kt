@@ -9,7 +9,6 @@ import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
-import no.nav.tiltakspenger.libs.persistering.domene.SessionFactory
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -20,7 +19,7 @@ fun vurderVarselForSak(
     fnr: Fnr,
     sistFlaggetTidspunktVedLesing: Instant? = null,
     clock: Clock,
-    sessionFactory: SessionFactory,
+    medTransaksjon: ((SessionContext) -> Unit) -> Unit,
     hentVarsler: () -> Varsler,
     hentFørsteKjedeSomManglerInnsending: () -> KjedeSomManglerInnsending?,
     lagreVarsel: (Varsel, SessionContext) -> Unit,
@@ -32,7 +31,7 @@ fun vurderVarselForSak(
     val førsteKjedeSomManglerInnsending = hentFørsteKjedeSomManglerInnsending()
     var resultat: Either<VurderVarselUtfall, Unit> = Unit.right()
 
-    sessionFactory.withTransactionContext { tx ->
+    medTransaksjon { tx ->
         resultat = if (førsteKjedeSomManglerInnsending != null) {
             opprettEllerOppdaterVarselHvisNødvendig(
                 sakId = sakId,

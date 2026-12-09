@@ -1,5 +1,6 @@
 package no.nav.tiltakspenger.meldekort.varsler
 
+import no.nav.tiltakspenger.libs.common.Loggmaskert
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.meldekort.varsler.VarselId
@@ -24,8 +25,9 @@ private val EKSTERN_VARSLING_ANTATT_SENDT_SLINGRINGSMONN: Duration = Duration.of
  * ```
  *
  * Begrunnelses-feltene ([skalAktiveresBegrunnelse], [skalInaktiveresBegrunnelse]) er tekniske grunner og skal ikke inneholde personopplysninger.
+ * Implementerer [Loggmaskert] slik at alle varianter må deklarere sin egen `toString()` og maskere [fnr] fra vanlige logger.
  */
-sealed interface Varsel {
+sealed interface Varsel : Loggmaskert {
     val sakId: SakId
     val saksnummer: String
     val fnr: Fnr

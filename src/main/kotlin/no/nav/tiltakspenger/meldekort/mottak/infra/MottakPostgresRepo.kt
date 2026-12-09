@@ -158,7 +158,7 @@ class MottakPostgresRepo(
                     :brukers_meldekort_id,
                     :fra_og_med,
                     :til_og_med,
-                    to_jsonb(:dager::jsonb)
+                    :dager::jsonb
                 )
                 """,
                 "meldekortvedtak_id" to meldekortvedtak.id.toString(),
@@ -201,7 +201,7 @@ class MottakPostgresRepo(
                         :fra_og_med,
                         :til_og_med,
                         :maks_antall_dager_for_periode,
-                        to_jsonb(:gir_rett::jsonb),
+                        :gir_rett::jsonb,
                         :kan_fylles_ut_fra_og_med
                     )
                     """,

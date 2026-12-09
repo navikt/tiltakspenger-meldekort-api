@@ -28,14 +28,8 @@ import java.time.LocalDateTime
 
 class VarselPostgresRepoTest {
     private val startTid = 6.januar(2025).atHour(9)
-    private var opprettetOffsetMicros = 0L
 
     private fun nyClock(): Clock = TikkendeKlokke(fixedClockAt(startTid))
-
-    private fun nesteOpprettet(): LocalDateTime {
-        opprettetOffsetMicros += 1
-        return startTid.plusNanos(opprettetOffsetMicros * 1000)
-    }
 
     @Test
     fun `lagre og hentForSakId roundtripper alle varseltyper`() {
@@ -151,7 +145,7 @@ class VarselPostgresRepoTest {
             val sammeSakId = SakId.random()
             val sammeSakFnr = Fnr.random()
             val forfallerTidlig = skalInaktiveres(sakId = sammeSakId, saksnummer = "sak-e", fnr = sammeSakFnr, skalAktiveresTidspunkt = 6.januar(2025).atTime(9, 30))
-            val forfallerSammeSak = skalInaktiveres(sakId = sammeSakId, saksnummer = "sak-e", fnr = sammeSakFnr, skalAktiveresTidspunkt = 6.januar(2025).atTime(10, 30))
+            val forfallerSammeSak = skalInaktiveres(sakId = sammeSakId, saksnummer = "sak-e", fnr = sammeSakFnr, skalAktiveresTidspunkt = 6.januar(2025).atTime(10, 30), opprettet = startTid.plusMinutes(1))
             val forfallerSent = skalInaktiveres(sakId = SakId.random(), saksnummer = "sak-f", fnr = Fnr.random(), skalAktiveresTidspunkt = 6.januar(2025).atTime(10, 50))
             val fremtidig = skalInaktiveres(sakId = SakId.random(), saksnummer = "sak-g", fnr = Fnr.random(), skalAktiveresTidspunkt = 6.januar(2025).atTime(11, 30))
             val feilType = inaktivert(sakId = SakId.random(), saksnummer = "sak-h", fnr = Fnr.random(), skalAktiveresTidspunkt = 6.januar(2025).atHour(9))
@@ -531,7 +525,7 @@ class VarselPostgresRepoTest {
         fnr: Fnr = Fnr.random(),
         skalAktiveresTidspunkt: LocalDateTime = 6.januar(2025).atHour(10),
         clock: Clock = nyClock(),
-        opprettet: LocalDateTime = nesteOpprettet(),
+        opprettet: LocalDateTime = startTid,
     ): Varsel.SkalAktiveres {
         return Varsel.SkalAktiveres(
             sakId = sakId,
@@ -553,7 +547,7 @@ class VarselPostgresRepoTest {
         fnr: Fnr = Fnr.random(),
         skalAktiveresTidspunkt: LocalDateTime = 6.januar(2025).atHour(10),
         clock: Clock = nyClock(),
-        opprettet: LocalDateTime = nesteOpprettet(),
+        opprettet: LocalDateTime = startTid,
     ): Varsel.Aktiv {
         return skalAktiveres(
             sakId = sakId,
@@ -573,7 +567,7 @@ class VarselPostgresRepoTest {
         fnr: Fnr = Fnr.random(),
         skalAktiveresTidspunkt: LocalDateTime = 6.januar(2025).atHour(10),
         clock: Clock = nyClock(),
-        opprettet: LocalDateTime = nesteOpprettet(),
+        opprettet: LocalDateTime = startTid,
     ): Varsel.SkalInaktiveres {
         val aktivtVarsel = aktiv(
             sakId = sakId,
@@ -597,7 +591,7 @@ class VarselPostgresRepoTest {
         fnr: Fnr = Fnr.random(),
         skalAktiveresTidspunkt: LocalDateTime = 6.januar(2025).atHour(10),
         clock: Clock = nyClock(),
-        opprettet: LocalDateTime = nesteOpprettet(),
+        opprettet: LocalDateTime = startTid,
     ): Varsel.Inaktivert {
         val skalInaktiveresVarsel = skalInaktiveres(
             sakId = sakId,

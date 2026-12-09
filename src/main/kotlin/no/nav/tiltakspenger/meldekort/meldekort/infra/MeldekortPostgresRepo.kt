@@ -42,7 +42,7 @@ class MeldekortPostgresRepo(
                         :meldeperiode_id,
                         :sak_id,
                         :mottatt,
-                        to_jsonb(:dager::jsonb),
+                        :dager::jsonb,
                         :journalpost_id,
                         :journalforingstidspunkt,
                         :korrigering,
@@ -52,7 +52,7 @@ class MeldekortPostgresRepo(
                         meldeperiode_id = :meldeperiode_id,
                         sak_id = :sak_id,
                         mottatt = :mottatt,
-                        dager = to_jsonb(:dager::jsonb),
+                        dager = :dager::jsonb,
                         journalpost_id = :journalpost_id,
                         journalføringstidspunkt = :journalforingstidspunkt,
                         korrigering = :korrigering,
@@ -79,7 +79,7 @@ class MeldekortPostgresRepo(
                     """
                     update meldekort_bruker set
                         mottatt = :mottatt,
-                        dager = to_jsonb(:dager::jsonb),
+                        dager = :dager::jsonb,
                         locale = :locale
                     where id = :id
                         and mottatt is null

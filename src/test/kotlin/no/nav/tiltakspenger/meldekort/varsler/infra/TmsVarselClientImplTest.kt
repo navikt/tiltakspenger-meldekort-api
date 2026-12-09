@@ -11,8 +11,6 @@ import no.nav.tiltakspenger.libs.common.FnrGenerator
 import no.nav.tiltakspenger.libs.kafka.infra.Producer
 import no.nav.tiltakspenger.meldekort.varsler.VarselId
 import no.nav.tms.varsel.builder.BuilderEnvironment
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -23,8 +21,7 @@ class TmsVarselClientImplTest {
     private val fnr = fnrGenerator.generer()
     private val zoneId = ZoneId.of("Europe/Oslo")
 
-    @BeforeEach
-    fun setUp() {
+    private fun medBuilderEnvironment(block: () -> Unit) {
         BuilderEnvironment.extend(
             mapOf(
                 "NAIS_CLUSTER_NAME" to "dev-gcp",
@@ -32,15 +29,15 @@ class TmsVarselClientImplTest {
                 "NAIS_APP_NAME" to "tiltakspenger-meldekort-api",
             ),
         )
-    }
-
-    @AfterEach
-    fun tearDown() {
-        BuilderEnvironment.reset()
+        try {
+            block()
+        } finally {
+            BuilderEnvironment.reset()
+        }
     }
 
     @Test
-    fun `setter ikke utsettSendingTil når null sendes inn`() {
+    fun `setter ikke utsettSendingTil når null sendes inn`() = medBuilderEnvironment {
         val payloads = mutableListOf<String>()
         val client = nyClient(payloads)
 
@@ -53,7 +50,7 @@ class TmsVarselClientImplTest {
     }
 
     @Test
-    fun `setter utsettSendingTil med Oslo-tidssone når tidspunkt er gitt`() {
+    fun `setter utsettSendingTil med Oslo-tidssone når tidspunkt er gitt`() = medBuilderEnvironment {
         val payloads = mutableListOf<String>()
         val client = nyClient(payloads)
         val tidspunkt = LocalDateTime.of(2025, 3, 10, 9, 0)
@@ -68,7 +65,7 @@ class TmsVarselClientImplTest {
     }
 
     @Test
-    fun `byggVarsel publiserer ikke noe på Kafka`() {
+    fun `byggVarsel publiserer ikke noe på Kafka`() = medBuilderEnvironment {
         val payloads = mutableListOf<String>()
         val client = nyClient(payloads)
 

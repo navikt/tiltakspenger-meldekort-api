@@ -99,7 +99,7 @@ class ArenaMeldekortHttpClientTest {
 
     @Test
     fun `hentMeldekort - transportfeil gir IngenRespons`() = runTest {
-        val transport = FakeHttpTransport().apply { leggIKøKastForAlleForsøk(IOException("connection refused")) }
+        val transport = FakeHttpTransport().apply { leggIKøExceptionForAlleForsøk(IOException("connection refused")) }
 
         client(transport).hentMeldekort(fnr)
             .shouldBeInstanceOf<arrow.core.Either.Left<HttpKlientError>>()
@@ -126,7 +126,7 @@ class ArenaMeldekortHttpClientTest {
 
     @Test
     fun `hentHistoriskeMeldekort - transportfeil gir IngenRespons`() = runTest {
-        val transport = FakeHttpTransport().apply { leggIKøKastForAlleForsøk(IOException("connection refused")) }
+        val transport = FakeHttpTransport().apply { leggIKøExceptionForAlleForsøk(IOException("connection refused")) }
 
         client(transport).hentHistoriskeMeldekort(fnr)
             .shouldBeInstanceOf<arrow.core.Either.Left<HttpKlientError>>()

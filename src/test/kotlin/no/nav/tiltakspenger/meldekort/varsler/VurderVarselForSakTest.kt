@@ -5,14 +5,13 @@ import arrow.core.right
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import io.mockk.every
 import io.mockk.mockk
 import no.nav.tiltakspenger.libs.common.FnrGenerator
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.fixedClockAt
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeId
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
-import no.nav.tiltakspenger.libs.persistering.domene.SessionFactory
+import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
 import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
 import no.nav.tiltakspenger.meldekort.arena.ArenaMeldekortStatus
 import no.nav.tiltakspenger.meldekort.sak.Sak
@@ -42,7 +41,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(emptyList()) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -78,7 +77,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(eksisterendeVarsel)) },
             hentFørsteKjedeSomManglerInnsending = { null },
             lagreVarsel = { varsel, _ -> lagredeVarsler.add(varsel) },
@@ -113,7 +112,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(eksisterendeVarsel)) },
             hentFørsteKjedeSomManglerInnsending = { null },
             lagreVarsel = { varsel, _ -> lagredeVarsler.add(varsel) },
@@ -163,7 +162,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(pågåendeInaktivering, skalAktiveres)) },
             hentFørsteKjedeSomManglerInnsending = { null },
             lagreVarsel = { varsel, _ -> lagredeVarsler.add(varsel) },
@@ -200,7 +199,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(eksisterendeVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 // Kjede med et annet ønsket tidspunkt – VurderVarsel skal likevel ikke røre SkalAktiveres.
@@ -242,7 +241,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(dennesFredag),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(aktivtVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -281,7 +280,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(aktivtVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -315,7 +314,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(aktivtVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -368,7 +367,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(pågåendeInaktivering, aktivtVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -415,7 +414,7 @@ class VurderVarselForSakTest {
             saksnummer = sak.saksnummer,
             fnr = sak.fnr,
             clock = fixedClockAt(nå),
-            sessionFactory = sessionFactory(),
+            medTransaksjon = ::medTransaksjon,
             hentVarsler = { Varsler(listOf(skalInaktiveresVarsel)) },
             hentFørsteKjedeSomManglerInnsending = {
                 KjedeSomManglerInnsending(
@@ -446,7 +445,7 @@ class VurderVarselForSakTest {
                 saksnummer = sak.saksnummer,
                 fnr = sak.fnr,
                 clock = fixedClockAt(nå),
-                sessionFactory = sessionFactoryMedPropagerendeException(),
+                medTransaksjon = ::medTransaksjon,
                 hentVarsler = { Varsler(emptyList()) },
                 hentFørsteKjedeSomManglerInnsending = {
                     KjedeSomManglerInnsending(
@@ -483,31 +482,5 @@ class VurderVarselForSakTest {
         sistEndret = aktiveringstidspunkt,
     )
 
-    private fun sessionFactoryMedPropagerendeException(): SessionFactory {
-        val transactionContext = mockk<TransactionContext>(relaxed = true)
-        return mockk<SessionFactory>().also { sessionFactory ->
-            every {
-                sessionFactory.withTransactionContext(
-                    disableSessionCounter = any(),
-                    action = any<Function1<TransactionContext, Unit>>(),
-                )
-            } answers {
-                secondArg<Function1<TransactionContext, Unit>>().invoke(transactionContext)
-            }
-        }
-    }
-
-    private fun sessionFactory(): SessionFactory {
-        val transactionContext = mockk<TransactionContext>(relaxed = true)
-        return mockk<SessionFactory>().also { sessionFactory ->
-            every {
-                sessionFactory.withTransactionContext(
-                    disableSessionCounter = any(),
-                    action = any<Function1<TransactionContext, Unit>>(),
-                )
-            } answers {
-                secondArg<Function1<TransactionContext, Unit>>().invoke(transactionContext)
-            }
-        }
-    }
+    private fun medTransaksjon(block: (SessionContext) -> Unit) = block(mockk<TransactionContext>(relaxed = true))
 }

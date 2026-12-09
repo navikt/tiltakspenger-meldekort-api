@@ -60,7 +60,7 @@ class SaksbehandlingClientImplTest {
 
     @Test
     fun `transportfeil gir IngenRespons`() = runTest {
-        val transport = FakeHttpTransport().apply { leggIKøKast(IOException("connection refused")) }
+        val transport = FakeHttpTransport().apply { leggIKøException(IOException("connection refused")) }
 
         val feil = klient(transport).sendMeldekort(ObjectMother.meldekort())
             .shouldBeInstanceOf<arrow.core.Either.Left<HttpKlientError>>()

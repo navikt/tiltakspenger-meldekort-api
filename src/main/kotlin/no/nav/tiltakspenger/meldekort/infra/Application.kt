@@ -6,6 +6,8 @@ import no.nav.tiltakspenger.libs.ktor.common.oppstart.Bakgrunnsprosessoppsett
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.Jobboppsett
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.prometheusMeterRegistry
 import no.nav.tiltakspenger.libs.ktor.common.oppstart.startApp
+import no.nav.tiltakspenger.libs.logging.Sikkerlogg
+import no.nav.tiltakspenger.libs.logging.maskert
 import no.nav.tiltakspenger.libs.tid.zoneIdOslo
 import no.nav.tiltakspenger.meldekort.infra.routes.CALL_ID_MDC_KEY
 import no.nav.tiltakspenger.meldekort.infra.routes.ktorSetup
@@ -38,7 +40,8 @@ fun start(
     additionalRoutes: (io.ktor.server.routing.Routing.() -> Unit)? = null,
 ) {
     Thread.setDefaultUncaughtExceptionHandler { _, e ->
-        log.error(e) { e.message }
+        log.error(e.maskert()) { "Uhåndtert feil i tråd. Se sikkerlogg for detaljer." }
+        Sikkerlogg.error(e) { e.message }
     }
 
     startApp(
