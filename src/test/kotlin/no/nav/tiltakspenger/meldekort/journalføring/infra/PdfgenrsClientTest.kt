@@ -12,6 +12,7 @@ import no.nav.tiltakspenger.libs.common.withWireMockServer
 import no.nav.tiltakspenger.libs.httpklient.HttpKlientError
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.FakeHttpTransport
 import no.nav.tiltakspenger.meldekort.journalføring.PdfA
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.objectmothers.ObjectMother
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -63,6 +64,31 @@ class PdfgenrsClientTest {
             val resp = klient(transport).genererMeldekortPdf(ObjectMother.meldekort()).getOrFail()
 
             resp.pdf.toBase64() shouldBe PdfA(pdfContent).toBase64()
+            transport.mottatteKall.single().uri.toString() shouldBe "http://pdfgenrs/api/v1/genpdf/tpts/meldekort"
+        }
+
+        @Test
+        fun `bruker v2-malen for meldekort fylt ut i ny flyt`() = runTest {
+            val transport = FakeHttpTransport()
+            transport.leggIKøPdf()
+            transport.leggIKøPdf()
+
+            klient(transport).genererMeldekortPdf(ObjectMother.meldekort(utfyllingsflyt = Utfyllingsflyt.V2)).getOrFail()
+            klient(transport).genererMeldekortPdf(ObjectMother.meldekort(utfyllingsflyt = Utfyllingsflyt.V2, locale = "en")).getOrFail()
+
+            transport.mottatteKall.map { it.uri.toString() } shouldBe listOf(
+                "http://pdfgenrs/api/v1/genpdf/tpts/meldekort-v2",
+                "http://pdfgenrs/api/v1/genpdf/tpts/meldekort-v2-en",
+            )
+        }
+
+        @Test
+        fun `bruker den opprinnelige malen når utfyllingsflyten ikke er lagret`() = runTest {
+            val transport = FakeHttpTransport()
+            transport.leggIKøPdf()
+
+            klient(transport).genererMeldekortPdf(ObjectMother.meldekort(utfyllingsflyt = null)).getOrFail()
+
             transport.mottatteKall.single().uri.toString() shouldBe "http://pdfgenrs/api/v1/genpdf/tpts/meldekort"
         }
 

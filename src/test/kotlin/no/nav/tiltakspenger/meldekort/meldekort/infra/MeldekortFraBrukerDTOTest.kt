@@ -7,6 +7,7 @@ import no.nav.tiltakspenger.libs.json.objectMapper
 import no.nav.tiltakspenger.libs.json.serialize
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDag
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDagStatus
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -29,6 +30,7 @@ class MeldekortFraBrukerDTOTest {
                 ),
             ),
             locale = "nb",
+            flyt = UtfyllingsflytDTO.V2,
         )
         val forventetJson = """
             {
@@ -43,7 +45,8 @@ class MeldekortFraBrukerDTOTest {
                   "status": "FRAVÆR_SYK"
                 }
               ],
-              "locale": "nb"
+              "locale": "nb",
+              "flyt": "V2"
             }
         """.trimIndent()
 
@@ -79,5 +82,36 @@ class MeldekortFraBrukerDTOTest {
             ),
         )
         kommando.locale shouldBe null
+    }
+
+    @Test
+    fun `utfyllingsflyt fra frontend mappes til kommandoen`() {
+        val json = """
+            {
+              "id": "${MeldekortId.random()}",
+              "dager": [],
+              "locale": "nb",
+              "flyt": "V2"
+            }
+        """.trimIndent()
+
+        val kommando = objectMapper.readValue(json, MeldekortFraBrukerDTO::class.java).tilLagreKommando(fnrGenerator.generer())
+
+        kommando.utfyllingsflyt shouldBe Utfyllingsflyt.V2
+    }
+
+    @Test
+    fun `manglende utfyllingsflyt tolkes som gammel flyt`() {
+        val json = """
+            {
+              "id": "${MeldekortId.random()}",
+              "dager": [],
+              "locale": "nb"
+            }
+        """.trimIndent()
+
+        val kommando = objectMapper.readValue(json, MeldekortFraBrukerDTO::class.java).tilLagreKommando(fnrGenerator.generer())
+
+        kommando.utfyllingsflyt shouldBe Utfyllingsflyt.V1
     }
 }

@@ -15,6 +15,7 @@ import no.nav.tiltakspenger.meldekort.journalføring.PdfA
 import no.nav.tiltakspenger.meldekort.journalføring.PdfOgJson
 import no.nav.tiltakspenger.meldekort.journalføring.PdfgenrsClient
 import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import java.net.URI
 import java.time.Clock
 import java.util.UUID
@@ -57,22 +58,25 @@ class PdfgenrsClientImpl(
     override suspend fun genererMeldekortPdf(
         meldekort: BrukersMeldekort,
     ): Either<HttpKlientError, PdfOgJson> {
-        return generer(meldekort, path = "meldekort")
+        return when (meldekort.utfyllingsflyt) {
+            Utfyllingsflyt.V2 -> generer(meldekort, path = "meldekort-v2", jsonPayload = meldekort.toV2DTO())
+            Utfyllingsflyt.V1, null -> generer(meldekort, path = "meldekort", jsonPayload = meldekort.toDTO())
+        }
     }
 
     override suspend fun genererKorrigertMeldekortPdf(
         meldekort: BrukersMeldekort,
     ): Either<HttpKlientError, PdfOgJson> {
-        return generer(meldekort, path = "meldekort-korrigert")
+        return generer(meldekort, path = "meldekort-korrigert", jsonPayload = meldekort.toDTO())
     }
 
     private suspend fun generer(
         meldekort: BrukersMeldekort,
         path: String,
+        jsonPayload: String,
     ): Either<HttpKlientError, PdfOgJson> {
         val språksuffiks = if (meldekort.locale == "en") "-en" else ""
         val uri = URI.create("$baseUrl/$PDFGENRS_PATH/$path$språksuffiks")
-        val jsonPayload = meldekort.toDTO()
 
         return pdfgenrsRequest(uri = uri, jsonPayload = jsonPayload)
     }

@@ -12,6 +12,7 @@ import no.nav.tiltakspenger.libs.dato.mars
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
 import no.nav.tiltakspenger.libs.periode.Periode
 import no.nav.tiltakspenger.meldekort.journalføring.JournalpostId
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.objectmothers.ObjectMother
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -94,6 +95,7 @@ class LagreMeldekortRepoTest {
                     mottatt = nå(fixedClock),
                     korrigering = true,
                     locale = "nb",
+                    utfyllingsflyt = Utfyllingsflyt.V2,
                 )
 
                 repo.lagre(oppdatertMeldekort)
@@ -128,13 +130,13 @@ class LagreMeldekortRepoTest {
     @Nested
     inner class LagreInnsendtMeldekortFraBruker {
         @Test
-        fun `oppdaterer mottatt, dager og locale når meldekortet er åpent for innsending`() {
+        fun `oppdaterer mottatt, dager, locale og utfyllingsflyt når meldekortet er åpent for innsending`() {
             withMigratedDb(runIsolated = false) { helper ->
                 val repo = helper.meldekortPostgresRepo
                 val meldekort = ObjectMother.meldekort(fnr = helper.nesteFnr(), mottatt = null, locale = null)
                 lagreMeldekort(helper, meldekort)
 
-                val innsendt = meldekort.copy(mottatt = nå(fixedClock), locale = "nb")
+                val innsendt = meldekort.copy(mottatt = nå(fixedClock), locale = "nb", utfyllingsflyt = Utfyllingsflyt.V2)
                 val antallOppdaterte = repo.lagreInnsendtMeldekortFraBruker(innsendt)
 
                 antallOppdaterte shouldBe 1
@@ -142,6 +144,7 @@ class LagreMeldekortRepoTest {
                     result shouldNotBe null
                     result!!.mottatt shouldBe innsendt.mottatt
                     result.locale shouldBe "nb"
+                    result.utfyllingsflyt shouldBe Utfyllingsflyt.V2
                 }
             }
         }

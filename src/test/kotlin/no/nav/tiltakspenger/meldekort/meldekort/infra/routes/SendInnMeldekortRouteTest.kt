@@ -1,5 +1,6 @@
 package no.nav.tiltakspenger.meldekort.meldekort.infra.routes
 
+import io.kotest.matchers.shouldBe
 import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.test.runTest
 import no.nav.tiltakspenger.TestApplicationContext
@@ -17,7 +18,9 @@ import no.nav.tiltakspenger.meldekort.bruker.infra.routes.hentBrukerMedSakReques
 import no.nav.tiltakspenger.meldekort.bruker.infra.routes.shouldBe
 import no.nav.tiltakspenger.meldekort.infra.routes.JwtGenerator
 import no.nav.tiltakspenger.meldekort.infra.routes.withTestApplicationContext
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortFraBrukerDTO
+import no.nav.tiltakspenger.meldekort.meldekort.infra.UtfyllingsflytDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.tilMeldekortTilBrukerDTO
 import no.nav.tiltakspenger.meldekort.mottak.infra.routes.mottaSakRequest
 import no.nav.tiltakspenger.objectmothers.ObjectMother
@@ -46,6 +49,20 @@ class SendInnMeldekortRouteTest {
             hentBrukerMedSakRequest(fnr = sak.fnr.verdi)!!.shouldBe(
                 forrigeMeldekort = innsendtMeldekort.tilMeldekortTilBrukerDTO(tac.clock),
             )
+        }
+    }
+
+    @Test
+    fun `sendInnMeldekort - lagrer utfyllingsflyten meldekortet ble fylt ut i`() = runTest {
+        withTestApplicationContext(clock = tikkendeKlokke1mars2025()) { tac ->
+            val sak = mottaSakRequest(
+                tac = tac,
+                meldeperioder = listOf(meldeperiodeDto(periode = periode, opprettet = nå(tac.clock))),
+            )
+
+            val (_, innsendtMeldekort) = sendInnNesteMeldekort(tac = tac, fnr = sak.fnr.verdi, flyt = UtfyllingsflytDTO.V2)!!
+
+            innsendtMeldekort.utfyllingsflyt shouldBe Utfyllingsflyt.V2
         }
     }
 

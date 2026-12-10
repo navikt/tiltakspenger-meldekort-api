@@ -6,6 +6,7 @@ import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeId
 import no.nav.tiltakspenger.meldekort.journalføring.JournalpostId
 import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.meldekort.meldeperiode.infra.MeldeperiodePostgresRepo
 
 /**
@@ -32,5 +33,6 @@ fun brukersMeldekortFromRow(
         journalføringstidspunkt = row.localDateTimeOrNull("journalføringstidspunkt"),
         korrigering = row.boolean("korrigering"),
         locale = row.stringOrNull("locale"),
+        utfyllingsflyt = row.stringOrNull("utfyllingsflyt")?.let { Utfyllingsflyt.valueOf(it) },
     )
 }

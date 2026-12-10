@@ -15,6 +15,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortDagFraBrukerDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortDagStatusDTO
 import no.nav.tiltakspenger.meldekort.meldekort.infra.MeldekortFraBrukerDTO
+import no.nav.tiltakspenger.meldekort.meldekort.infra.UtfyllingsflytDTO
 import no.nav.tiltakspenger.meldekort.sak.Sak
 
 /**
@@ -24,6 +25,7 @@ suspend fun ApplicationTestBuilder.sendInnNesteMeldekort(
     tac: TestApplicationContext,
     fnr: String,
     locale: String? = null,
+    flyt: UtfyllingsflytDTO? = null,
     runJobs: Boolean = true,
     jwt: String? = JwtGenerator().createJwtForUser(fnr = fnr),
     forventet: ForventetRespons? = ForventetRespons.tom(200),
@@ -44,6 +46,7 @@ suspend fun ApplicationTestBuilder.sendInnNesteMeldekort(
             )
         },
         locale = locale,
+        flyt = flyt,
     )
     return sendInnMeldekortRequest(
         tac = tac,

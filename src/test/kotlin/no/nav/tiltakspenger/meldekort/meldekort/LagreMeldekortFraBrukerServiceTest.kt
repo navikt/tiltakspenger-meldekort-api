@@ -44,6 +44,7 @@ class LagreMeldekortFraBrukerServiceTest {
                     dager = lagreKommando.dager,
                     mottatt = oppdatertMeldekort?.mottatt,
                     locale = "en",
+                    utfyllingsflyt = Utfyllingsflyt.V1,
                 )
 
             oppdatertMeldekort shouldBe forventetMeldekort
@@ -70,6 +71,7 @@ class LagreMeldekortFraBrukerServiceTest {
                 dager = lagreKommando.dager,
                 mottatt = oppdatertMeldekort?.mottatt,
                 locale = "en",
+                utfyllingsflyt = Utfyllingsflyt.V1,
             )
             oppdatertMeldekort?.mottatt shouldNotBe null
             tac.sakVarselRepo.hentSakerSomSkalVurdereVarsel().map { it.sakId } shouldBe listOf(meldekort.sakId)

@@ -85,6 +85,15 @@ class BrevMeldekortDTOTest {
         }
 
         @Test
+        fun `ukenummer rundt nyttår følger ISO-uker, slik som i meldekortet`() {
+            val overNyttår = ObjectMother.meldekort(periode = Periode(LocalDate.of(2026, 12, 28), LocalDate.of(2027, 1, 10)), locale = "en")
+            val dto = objectMapper.readTree(overNyttår.toDTO())
+
+            dto["uke1"].asString() shouldBe "53"
+            dto["uke2"].asString() shouldBe "1"
+        }
+
+        @Test
         fun `mottatt dato formateres til engelsk dato og tid`() {
             brevMeldekortDTO["mottatt"].asString() shouldBe "22.01.2025 12:33"
         }
@@ -99,6 +108,75 @@ class BrevMeldekortDTOTest {
         @Test
         fun `statuser for dagene serialiseres til forventede strings`() {
             serialiserteStatuser() shouldBe forventedeStatusStrings
+        }
+    }
+
+    @Nested
+    inner class ToBrevMeldekortV2DTO {
+        private val periode = Periode(LocalDate.of(2025, 1, 6), LocalDate.of(2025, 1, 19))
+        private val meldekort = ObjectMother.meldekortAlleDagerGirRett(
+            periode = periode,
+            mottatt = LocalDateTime.of(2025, 1, 22, 12, 33),
+            statusMap = mapOf(
+                LocalDate.of(2025, 1, 6) to MeldekortDagStatus.DELTATT_UTEN_LØNN_I_TILTAKET,
+                LocalDate.of(2025, 1, 14) to MeldekortDagStatus.FRAVÆR_SYK,
+            ),
+            maksAntallDagerForPeriode = 2,
+        )
+        private val dto = objectMapper.readTree(meldekort.toV2DTO())
+
+        @Test
+        fun `hodet har periode med numeriske datoer, ukenummer og mottatt`() {
+            dto["personalia"]["ident"].asString() shouldBe meldekort.fnr.verdi
+            dto["saksnummer"].asString() shouldBe meldekort.saksnummer
+            dto["periode"]["fraOgMed"].asString() shouldBe "06.01.2025"
+            dto["periode"]["tilOgMed"].asString() shouldBe "19.01.2025"
+            dto["uke1"].asString() shouldBe "2"
+            dto["uke2"].asString() shouldBe "3"
+            dto["mottatt"].asString() shouldBe "22.01.2025 12:33"
+        }
+
+        @Test
+        fun `antall tiltaksdager er maks antall dager for perioden`() {
+            dto["antallTiltaksdager"].asString() shouldBe "2"
+        }
+
+        @Test
+        fun `dagene grupperes per uke fra mandag til søndag`() {
+            dto["uker"].size() shouldBe 2
+            dto["uker"][0]["ukenummer"].asString() shouldBe "2"
+            dto["uker"][0]["fraOgMed"].asString() shouldBe "06.01.2025"
+            dto["uker"][0]["tilOgMed"].asString() shouldBe "12.01.2025"
+            dto["uker"][1]["ukenummer"].asString() shouldBe "3"
+            dto["uker"][1]["fraOgMed"].asString() shouldBe "13.01.2025"
+            dto["uker"][1]["tilOgMed"].asString() shouldBe "19.01.2025"
+            dto["uker"].toList().map { it["dager"].size() } shouldBe listOf(7, 7)
+        }
+
+        @Test
+        fun `dagene har ukedag, numerisk dato og status`() {
+            val mandag = dto["uker"][0]["dager"][0]
+            mandag["ukedag"].asString() shouldBe "Mandag"
+            mandag["dato"].asString() shouldBe "06.01.2025"
+            mandag["status"].asString() shouldBe "DELTATT_UTEN_LØNN_I_TILTAKET"
+
+            val tirsdag = dto["uker"][1]["dager"][1]
+            tirsdag["ukedag"].asString() shouldBe "Tirsdag"
+            tirsdag["dato"].asString() shouldBe "14.01.2025"
+            tirsdag["status"].asString() shouldBe "FRAVÆR_SYK"
+
+            dto["uker"][1]["dager"][6]["ukedag"].asString() shouldBe "Søndag"
+        }
+
+        @Test
+        fun `engelsk locale gir engelske ukedager og samme numeriske datoer`() {
+            val engelsk = objectMapper.readTree(meldekort.copy(locale = "en").toV2DTO())
+
+            engelsk["periode"]["fraOgMed"].asString() shouldBe "06.01.2025"
+            engelsk["uker"][0]["dager"][0]["ukedag"].asString() shouldBe "Monday"
+            engelsk["uker"][0]["dager"][0]["dato"].asString() shouldBe "06.01.2025"
+            engelsk["uker"][1]["dager"][6]["ukedag"].asString() shouldBe "Sunday"
+            engelsk["mottatt"].asString() shouldBe "22.01.2025 12:33"
         }
     }
 

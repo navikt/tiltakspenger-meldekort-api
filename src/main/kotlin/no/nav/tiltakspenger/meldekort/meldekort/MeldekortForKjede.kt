@@ -63,6 +63,7 @@ data class MeldekortForKjede(
                 journalføringstidspunkt = null,
                 korrigering = true,
                 locale = command.locale,
+                utfyllingsflyt = Utfyllingsflyt.V1,
             )
         }.right()
     }

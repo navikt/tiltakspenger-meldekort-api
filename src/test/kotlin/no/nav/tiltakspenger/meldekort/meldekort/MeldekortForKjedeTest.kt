@@ -18,6 +18,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.KorrigerMeldekortCommand
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDag
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDagStatus
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortForKjede
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.objectmothers.ObjectMother
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -216,6 +217,7 @@ class MeldekortForKjedeTest {
                 dager = korrigerteDager,
                 korrigering = true,
                 locale = "nb",
+                utfyllingsflyt = Utfyllingsflyt.V1,
             ).right()
         }
 

@@ -24,6 +24,8 @@ import java.time.LocalDateTime
  * @param mottatt Tidspunktet mottatt fra bruker
  * @param dager Et innslag per dag i meldeperioden.
  *        Må være sortert.
+ * @param utfyllingsflyt Hvilken flyt i meldekort-frontend bruker fylte ut meldekortet i.
+ *        Null dersom meldekortet ikke er sendt inn, eller ble sendt inn før dette ble lagret; da er det fylt ut i gammel flyt.
  */
 data class BrukersMeldekort(
     val id: MeldekortId,
@@ -39,6 +41,7 @@ data class BrukersMeldekort(
      */
     val korrigering: Boolean,
     val locale: String?,
+    val utfyllingsflyt: Utfyllingsflyt?,
 ) {
     val sakId = meldeperiode.sakId
     val periode: Periode = meldeperiode.periode
@@ -96,12 +99,14 @@ data class BrukersMeldekort(
             dager = brukerutfylteDager,
             korrigering = korrigering,
             locale = locale,
+            utfyllingsflyt = Utfyllingsflyt.V1,
         )
     }
 
     fun fyllUtMeldekortFraBruker(
         brukerutfylteDager: List<MeldekortDag>,
         locale: String?,
+        utfyllingsflyt: Utfyllingsflyt,
         clock: Clock,
     ): BrukersMeldekort {
         if (erInnsendt) {
@@ -115,6 +120,7 @@ data class BrukersMeldekort(
             mottatt = nå(clock),
             dager = brukerutfylteDager,
             locale = locale,
+            utfyllingsflyt = utfyllingsflyt,
         )
     }
 
@@ -171,6 +177,7 @@ fun Meldeperiode.tilTomtMeldekort(): BrukersMeldekort {
         journalføringstidspunkt = null,
         korrigering = false,
         locale = null,
+        utfyllingsflyt = null,
     )
 }
 
@@ -211,5 +218,6 @@ fun Meldeperiode.tilOppdatertMeldekort(forrigeMeldekort: BrukersMeldekort?): Bru
         journalpostId = null,
         journalføringstidspunkt = null,
         locale = null,
+        utfyllingsflyt = null,
     )
 }

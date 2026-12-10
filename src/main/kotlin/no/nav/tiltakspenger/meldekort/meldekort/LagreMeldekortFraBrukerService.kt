@@ -66,6 +66,7 @@ class LagreMeldekortFraBrukerService(
                 val utfyltMeldekort = meldekort.fyllUtMeldekortFraBruker(
                     brukerutfylteDager = kommando.dager,
                     locale = kommando.locale,
+                    utfyllingsflyt = kommando.utfyllingsflyt,
                     clock = clock,
                 )
                 sessionFactory.withTransactionContext { tx ->

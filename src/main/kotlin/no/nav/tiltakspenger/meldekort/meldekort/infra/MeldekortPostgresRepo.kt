@@ -14,6 +14,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortForKjede
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortMedSisteMeldeperiode
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortRepo
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.meldekort.meldeperiode.infra.MeldeperiodePostgresRepo
 import java.time.Clock
 
@@ -36,7 +37,8 @@ class MeldekortPostgresRepo(
                         journalpost_id,
                         journalføringstidspunkt,
                         korrigering,
-                        locale
+                        locale,
+                        utfyllingsflyt
                     ) values (
                         :id,
                         :meldeperiode_id,
@@ -46,7 +48,8 @@ class MeldekortPostgresRepo(
                         :journalpost_id,
                         :journalforingstidspunkt,
                         :korrigering,
-                        :locale
+                        :locale,
+                        :utfyllingsflyt
                     )
                     on conflict (id) do update set
                         meldeperiode_id = :meldeperiode_id,
@@ -56,7 +59,8 @@ class MeldekortPostgresRepo(
                         journalpost_id = :journalpost_id,
                         journalføringstidspunkt = :journalforingstidspunkt,
                         korrigering = :korrigering,
-                        locale = :locale
+                        locale = :locale,
+                        utfyllingsflyt = :utfyllingsflyt
                 """,
                     "id" to meldekort.id.toString(),
                     "meldeperiode_id" to meldekort.meldeperiode.id.toString(),
@@ -67,6 +71,7 @@ class MeldekortPostgresRepo(
                     "journalforingstidspunkt" to meldekort.journalføringstidspunkt,
                     "korrigering" to meldekort.korrigering,
                     "locale" to meldekort.locale,
+                    "utfyllingsflyt" to meldekort.utfyllingsflyt?.name,
                 ).asUpdate,
             )
         }
@@ -80,7 +85,8 @@ class MeldekortPostgresRepo(
                     update meldekort_bruker set
                         mottatt = :mottatt,
                         dager = :dager::jsonb,
-                        locale = :locale
+                        locale = :locale,
+                        utfyllingsflyt = :utfyllingsflyt
                     where id = :id
                         and mottatt is null
                         and deaktivert is null
@@ -89,6 +95,7 @@ class MeldekortPostgresRepo(
                     "mottatt" to meldekort.mottatt,
                     "dager" to meldekort.dager.tilMeldekortDagDbJson(),
                     "locale" to meldekort.locale,
+                    "utfyllingsflyt" to meldekort.utfyllingsflyt?.name,
                 ).asUpdate,
             )
         }
@@ -360,6 +367,7 @@ class MeldekortPostgresRepo(
                 journalføringstidspunkt = row.localDateTimeOrNull("journalføringstidspunkt"),
                 korrigering = row.boolean("korrigering"),
                 locale = row.stringOrNull("locale"),
+                utfyllingsflyt = row.stringOrNull("utfyllingsflyt")?.let { Utfyllingsflyt.valueOf(it) },
             ),
             sisteMeldeperiode = MeldeperiodePostgresRepo.fromRow(row, alias = "siste_mp"),
         )

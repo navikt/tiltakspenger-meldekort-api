@@ -14,6 +14,7 @@ import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
 import no.nav.tiltakspenger.meldekort.meldekort.LagreMeldekortFraBrukerKommando
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDag
 import no.nav.tiltakspenger.meldekort.meldekort.MeldekortDagStatus
+import no.nav.tiltakspenger.meldekort.meldekort.Utfyllingsflyt
 import no.nav.tiltakspenger.meldekort.meldeperiode.Meldeperiode
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -69,6 +70,7 @@ interface MeldekortMother {
         ),
         korrigering: Boolean = false,
         locale: String? = null,
+        utfyllingsflyt: Utfyllingsflyt? = if (mottatt != null) Utfyllingsflyt.V1 else null,
     ): BrukersMeldekort {
         val dager = meldeperiode.girRett.map { (dag, girRett) ->
             MeldekortDag(
@@ -93,6 +95,7 @@ interface MeldekortMother {
             deaktivert = deaktivert,
             korrigering = korrigering,
             locale = locale,
+            utfyllingsflyt = utfyllingsflyt,
         )
     }
 
@@ -107,12 +110,14 @@ interface MeldekortMother {
             )
         },
         locale: String? = null,
+        utfyllingsflyt: Utfyllingsflyt = Utfyllingsflyt.V1,
     ): LagreMeldekortFraBrukerKommando {
         return LagreMeldekortFraBrukerKommando(
             id = meldekortId,
             fnr = meldeperiode.fnr,
             dager = dager,
             locale = locale,
+            utfyllingsflyt = utfyllingsflyt,
         )
     }
 }
@@ -161,5 +166,6 @@ fun lagMeldekortFraBrukerKommando(
             )
         },
         locale = meldekort.locale,
+        utfyllingsflyt = meldekort.utfyllingsflyt ?: Utfyllingsflyt.V1,
     )
 }

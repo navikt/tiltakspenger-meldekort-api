@@ -14,4 +14,5 @@ data class LagreMeldekortFraBrukerKommando(
     val fnr: Fnr,
     val dager: List<MeldekortDag>,
     val locale: String?,
+    val utfyllingsflyt: Utfyllingsflyt,
 )
