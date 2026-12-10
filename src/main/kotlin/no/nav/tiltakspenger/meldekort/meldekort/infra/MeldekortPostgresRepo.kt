@@ -7,6 +7,7 @@ import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
+import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
 import no.nav.tiltakspenger.libs.persistering.infra.PostgresSessionFactory
 import no.nav.tiltakspenger.libs.persistering.infra.sqlQuery
 import no.nav.tiltakspenger.meldekort.journalføring.JournalpostId
@@ -96,6 +97,99 @@ class MeldekortPostgresRepo(
                     "dager" to meldekort.dager.tilMeldekortDagDbJson(),
                     "locale" to meldekort.locale,
                     "utfyllingsflyt" to meldekort.utfyllingsflyt?.name,
+                ).asUpdate,
+            )
+        }
+    }
+
+    override fun lagreKorrigertMeldekort(
+        meldekort: BrukersMeldekort,
+        korrigererMeldekortId: MeldekortId,
+        transactionContext: TransactionContext?,
+    ): Int {
+        return sessionFactory.withTransaction(transactionContext) { tx ->
+            // Låser meldekortet som korrigeres ut transaksjonen slik at samtidige korrigeringer på tvers av update- og insert-grenen serialiseres uten 23505 på update.
+            tx.run(
+                sqlQuery(
+                    "select 1 from meldekort_bruker where id = :id for update",
+                    "id" to korrigererMeldekortId.toString(),
+                ).map { 1 }.asSingle,
+            )
+
+            val oppdaterteRader = tx.run(
+                sqlQuery(
+                    """
+                    update meldekort_bruker set
+                        meldeperiode_id = :meldeperiode_id,
+                        mottatt = :mottatt,
+                        dager = :dager::jsonb,
+                        korrigering = :korrigering,
+                        locale = :locale,
+                        utfyllingsflyt = :utfyllingsflyt,
+                        korrigerer_meldekort_id = :korrigerer_meldekort_id
+                    where id = :id
+                        and mottatt is null
+                        and deaktivert is null
+                        and not exists (
+                            select 1 from meldekort_bruker
+                            where korrigerer_meldekort_id = :korrigerer_meldekort_id
+                        )
+                    """,
+                    "id" to meldekort.id.toString(),
+                    "meldeperiode_id" to meldekort.meldeperiode.id.toString(),
+                    "mottatt" to meldekort.mottatt,
+                    "dager" to meldekort.dager.tilMeldekortDagDbJson(),
+                    "korrigering" to meldekort.korrigering,
+                    "locale" to meldekort.locale,
+                    "utfyllingsflyt" to meldekort.utfyllingsflyt?.name,
+                    "korrigerer_meldekort_id" to korrigererMeldekortId.toString(),
+                ).asUpdate,
+            )
+            if (oppdaterteRader > 0) {
+                return@withTransaction oppdaterteRader
+            }
+
+            tx.run(
+                sqlQuery(
+                    """
+                    insert into meldekort_bruker (
+                        id,
+                        meldeperiode_id,
+                        sak_id,
+                        mottatt,
+                        dager,
+                        journalpost_id,
+                        journalføringstidspunkt,
+                        korrigering,
+                        locale,
+                        utfyllingsflyt,
+                        korrigerer_meldekort_id
+                    ) values (
+                        :id,
+                        :meldeperiode_id,
+                        :sak_id,
+                        :mottatt,
+                        :dager::jsonb,
+                        :journalpost_id,
+                        :journalforingstidspunkt,
+                        :korrigering,
+                        :locale,
+                        :utfyllingsflyt,
+                        :korrigerer_meldekort_id
+                    )
+                    on conflict do nothing
+                    """,
+                    "id" to meldekort.id.toString(),
+                    "meldeperiode_id" to meldekort.meldeperiode.id.toString(),
+                    "sak_id" to meldekort.sakId.toString(),
+                    "mottatt" to meldekort.mottatt,
+                    "dager" to meldekort.dager.tilMeldekortDagDbJson(),
+                    "journalpost_id" to meldekort.journalpostId?.toString(),
+                    "journalforingstidspunkt" to meldekort.journalføringstidspunkt,
+                    "korrigering" to meldekort.korrigering,
+                    "locale" to meldekort.locale,
+                    "utfyllingsflyt" to meldekort.utfyllingsflyt?.name,
+                    "korrigerer_meldekort_id" to korrigererMeldekortId.toString(),
                 ).asUpdate,
             )
         }

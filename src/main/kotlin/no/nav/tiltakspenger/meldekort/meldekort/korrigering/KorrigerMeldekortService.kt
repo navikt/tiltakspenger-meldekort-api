@@ -1,7 +1,9 @@
 package no.nav.tiltakspenger.meldekort.meldekort.korrigering
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
+import arrow.core.right
 import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.persistering.domene.SessionFactory
@@ -39,10 +41,19 @@ class KorrigerMeldekortService(
             fnr = command.fnr,
         )!!
 
-        return meldekortForKjede.korriger(command, sisteMeldeperiode, clock).onRight {
+        return meldekortForKjede.korriger(command, sisteMeldeperiode, clock).flatMap { korrigertMeldekort ->
             sessionFactory.withTransactionContext { tx ->
-                meldekortRepo.lagre(it, tx)
-                sakVarselRepo.flaggForVarselvurdering(it.sakId, tx)
+                val antallSkrevneRader = meldekortRepo.lagreKorrigertMeldekort(
+                    meldekort = korrigertMeldekort,
+                    korrigererMeldekortId = command.meldekortId,
+                    transactionContext = tx,
+                )
+                if (antallSkrevneRader > 0) {
+                    sakVarselRepo.flaggForVarselvurdering(korrigertMeldekort.sakId, tx)
+                    korrigertMeldekort.right()
+                } else {
+                    FeilVedKorrigeringAvMeldekort.IkkeSisteMeldekortIKjeden.left()
+                }
             }
         }
     }

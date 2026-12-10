@@ -6,6 +6,7 @@ import no.nav.tiltakspenger.libs.common.nå
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
+import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
 import no.nav.tiltakspenger.meldekort.journalføring.JournalføringRepo
 import no.nav.tiltakspenger.meldekort.journalføring.JournalpostId
 import no.nav.tiltakspenger.meldekort.meldekort.BrukersMeldekort
@@ -31,6 +32,9 @@ class MeldekortRepoFake(
     /** Sporer sendtTilSaksbehandling-tidspunkt, da dette kun er et DB-felt og ikke del av domenemodellen. */
     private val sendtTilSaksbehandling = Atomic(mutableMapOf<MeldekortId, LocalDateTime>())
 
+    /** Sporer hvilke meldekort som allerede er korrigert, som i unik-begrensningen på `korrigerer_meldekort_id`. */
+    private val korrigererMeldekort = Atomic(mutableSetOf<MeldekortId>())
+
     override fun lagre(meldekort: BrukersMeldekort, sessionContext: SessionContext?) {
         data.get()[meldekort.id] = meldekort
     }
@@ -42,6 +46,23 @@ class MeldekortRepoFake(
             return 0
         }
         data.get()[meldekort.id] = meldekort
+        return 1
+    }
+
+    override fun lagreKorrigertMeldekort(
+        meldekort: BrukersMeldekort,
+        korrigererMeldekortId: MeldekortId,
+        transactionContext: TransactionContext?,
+    ): Int {
+        if (korrigererMeldekortId in korrigererMeldekort.get()) {
+            return 0
+        }
+        val eksisterende = data.get()[meldekort.id]
+        if (eksisterende != null && (eksisterende.mottatt != null || eksisterende.deaktivert != null)) {
+            return 0
+        }
+        data.get()[meldekort.id] = meldekort
+        korrigererMeldekort.get().add(korrigererMeldekortId)
         return 1
     }
 

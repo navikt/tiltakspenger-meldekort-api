@@ -3,6 +3,7 @@ package no.nav.tiltakspenger.meldekort.meldekort.infra
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import no.nav.tiltakspenger.db.withMigratedDb
+import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.fixedClock
 import no.nav.tiltakspenger.libs.common.fixedClockAt
@@ -197,6 +198,80 @@ class LagreMeldekortRepoTest {
                 val antallOppdaterte = repo.lagreInnsendtMeldekortFraBruker(meldekort.copy(mottatt = nå(fixedClock)))
 
                 antallOppdaterte shouldBe 0
+            }
+        }
+    }
+
+    @Nested
+    inner class LagreKorrigertMeldekort {
+        @Test
+        fun `setter inn ny korrigering og avviser en ny samtidig korrigering av samme meldekort`() {
+            withMigratedDb(runIsolated = false) { helper ->
+                val repo = helper.meldekortPostgresRepo
+                val original = ObjectMother.meldekort(fnr = helper.nesteFnr(), mottatt = nå(fixedClock))
+                lagreMeldekort(helper, original)
+
+                val førsteKorrigering = original.copy(
+                    id = MeldekortId.random(),
+                    mottatt = nå(fixedClock).plusMinutes(1),
+                    korrigering = true,
+                    locale = "nb",
+                    utfyllingsflyt = Utfyllingsflyt.V1,
+                )
+                val konkurrerendeKorrigering = original.copy(
+                    id = MeldekortId.random(),
+                    mottatt = nå(fixedClock).plusMinutes(2),
+                    korrigering = true,
+                    locale = "en",
+                    utfyllingsflyt = Utfyllingsflyt.V1,
+                )
+
+                repo.lagreKorrigertMeldekort(førsteKorrigering, korrigererMeldekortId = original.id) shouldBe 1
+                repo.lagreKorrigertMeldekort(konkurrerendeKorrigering, korrigererMeldekortId = original.id) shouldBe 0
+
+                repo.hentForMeldekortId(førsteKorrigering.id, original.fnr) shouldBe førsteKorrigering
+                repo.hentForMeldekortId(konkurrerendeKorrigering.id, original.fnr) shouldBe null
+
+                // Neste korrigering i kjeden peker på førsteKorrigering og skal derfor gå gjennom.
+                val andreKorrigering = førsteKorrigering.copy(
+                    id = MeldekortId.random(),
+                    mottatt = nå(fixedClock).plusMinutes(3),
+                )
+                repo.lagreKorrigertMeldekort(andreKorrigering, korrigererMeldekortId = førsteKorrigering.id) shouldBe 1
+                repo.hentForMeldekortId(andreKorrigering.id, original.fnr) shouldBe andreKorrigering
+            }
+        }
+
+        @Test
+        fun `oppdaterer eksisterende åpent meldekort én gang og avviser samtidig korrigering`() {
+            withMigratedDb(runIsolated = false) { helper ->
+                val repo = helper.meldekortPostgresRepo
+                val original = ObjectMother.meldekort(fnr = helper.nesteFnr(), mottatt = nå(fixedClock))
+                lagreMeldekort(helper, original)
+
+                val åpentMeldekort = original.copy(
+                    id = MeldekortId.random(),
+                    mottatt = null,
+                    korrigering = false,
+                    locale = null,
+                    utfyllingsflyt = null,
+                )
+                repo.lagre(åpentMeldekort)
+
+                val korrigering = åpentMeldekort.copy(
+                    mottatt = nå(fixedClock).plusMinutes(1),
+                    korrigering = true,
+                    locale = "nb",
+                    utfyllingsflyt = Utfyllingsflyt.V1,
+                )
+
+                repo.lagreKorrigertMeldekort(korrigering, korrigererMeldekortId = original.id) shouldBe 1
+                repo.lagreKorrigertMeldekort(
+                    korrigering.copy(mottatt = nå(fixedClock).plusMinutes(2), locale = "en"),
+                    korrigererMeldekortId = original.id,
+                ) shouldBe 0
+
+                repo.hentForMeldekortId(åpentMeldekort.id, original.fnr) shouldBe korrigering
             }
         }
     }

@@ -4,6 +4,7 @@ import no.nav.tiltakspenger.libs.common.MeldekortId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
 import no.nav.tiltakspenger.libs.meldekort.MeldeperiodeKjedeId
 import no.nav.tiltakspenger.libs.persistering.domene.SessionContext
+import no.nav.tiltakspenger.libs.persistering.domene.TransactionContext
 
 interface MeldekortRepo {
 
@@ -25,6 +26,18 @@ interface MeldekortRepo {
     fun lagreInnsendtMeldekortFraBruker(
         meldekort: BrukersMeldekort,
         sessionContext: SessionContext? = null,
+    ): Int
+
+    /**
+     * Lagrer en brukerkorrigering av [korrigererMeldekortId] atomisk.
+     * Oppdaterer et eksisterende åpent meldekort dersom det fortsatt verken er mottatt eller deaktivert, og setter ellers inn en ny rad beskyttet av unik-begrensningen på [korrigererMeldekortId].
+     *
+     * @return antall rader som ble skrevet: 1 ved suksess, 0 dersom [korrigererMeldekortId] allerede er korrigert eller det åpne meldekortet i mellomtiden ble mottatt eller deaktivert.
+     */
+    fun lagreKorrigertMeldekort(
+        meldekort: BrukersMeldekort,
+        korrigererMeldekortId: MeldekortId,
+        transactionContext: TransactionContext? = null,
     ): Int
 
     /**
