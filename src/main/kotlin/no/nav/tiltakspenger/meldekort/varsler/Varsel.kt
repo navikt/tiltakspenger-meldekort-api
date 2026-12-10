@@ -1,8 +1,8 @@
 package no.nav.tiltakspenger.meldekort.varsler
 
-import no.nav.tiltakspenger.libs.common.Loggmaskert
 import no.nav.tiltakspenger.libs.common.SakId
 import no.nav.tiltakspenger.libs.common.personopplysning.Fnr
+import no.nav.tiltakspenger.libs.common.personopplysning.Personopplysning
 import no.nav.tiltakspenger.meldekort.varsler.VarselId
 import java.time.DayOfWeek
 import java.time.Duration
@@ -25,9 +25,11 @@ private val EKSTERN_VARSLING_ANTATT_SENDT_SLINGRINGSMONN: Duration = Duration.of
  * ```
  *
  * Begrunnelses-feltene ([skalAktiveresBegrunnelse], [skalInaktiveresBegrunnelse]) er tekniske grunner og skal ikke inneholde personopplysninger.
- * Implementerer [Loggmaskert] slik at alle varianter må deklarere sin egen `toString()` og maskere [fnr] fra vanlige logger.
+ * Implementerer [Personopplysning] slik at alle varianter må deklarere sin egen `toString()` og maskere [fnr] fra vanlige logger.
  */
-sealed interface Varsel : Loggmaskert {
+sealed interface Varsel : Personopplysning {
+    override fun begrunnelse(): String = "Inneholder fødselsnummer knyttet til varsling om utfylling av meldekort i en sak."
+
     val sakId: SakId
     val saksnummer: String
     val fnr: Fnr
