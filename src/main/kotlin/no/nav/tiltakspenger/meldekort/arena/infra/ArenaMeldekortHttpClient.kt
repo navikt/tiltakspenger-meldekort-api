@@ -10,6 +10,7 @@ import no.nav.tiltakspenger.libs.httpklient.infra.HttpKlientConfig
 import no.nav.tiltakspenger.libs.httpklient.infra.kall.AuthTokenProvider
 import no.nav.tiltakspenger.libs.httpklient.infra.kall.Header
 import no.nav.tiltakspenger.libs.httpklient.infra.kall.KlientAuth
+import no.nav.tiltakspenger.libs.httpklient.infra.kall.Nullregel
 import no.nav.tiltakspenger.libs.httpklient.infra.retry.Retry
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.HttpTransport
 import no.nav.tiltakspenger.libs.httpklient.infra.transport.JavaHttpTransport
@@ -57,7 +58,7 @@ class ArenaMeldekortHttpClient(
     override suspend fun hentMeldekort(fnr: Fnr): Either<HttpKlientError, ArenaMeldekortOversikt?> {
         return httpKlient.getJsonEllerNull<ArenaMeldekortResponse>(
             uri = URI.create("$baseUrl/meldekortservice/api/v2/meldekort"),
-            nullVedStatus = setOf(204),
+            nullVed = Nullregel.VedStatus(204),
             headere = listOf(identHeader(fnr)),
         ).map { it.body?.tilArenaMeldekortOversikt() }
     }
@@ -72,7 +73,7 @@ class ArenaMeldekortHttpClient(
     ): Either<HttpKlientError, ArenaMeldekortOversikt?> {
         return httpKlient.getJsonEllerNull<ArenaMeldekortResponse>(
             uri = URI.create("$baseUrl/meldekortservice/api/v2/historiskemeldekort?antallMeldeperioder=$antallMeldeperioder"),
-            nullVedStatus = setOf(204),
+            nullVed = Nullregel.VedStatus(204),
             headere = listOf(identHeader(fnr)),
         ).fold(
             ifRight = { it.body?.tilArenaMeldekortOversikt().right() },
