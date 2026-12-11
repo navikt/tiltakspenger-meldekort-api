@@ -87,6 +87,17 @@ class ArenaMeldekortHttpClientTest {
     }
 
     @Test
+    fun `hentMeldekort - 200 med json null gir DeserializationError`() = runTest {
+        val transport = FakeHttpTransport().apply { leggIKøJson("null") }
+
+        val feil = client(transport).hentMeldekort(fnr)
+            .shouldBeInstanceOf<arrow.core.Either.Left<HttpKlientError>>()
+            .value
+
+        feil.shouldBeInstanceOf<HttpKlientError.DeserializationError>().body shouldBe "null"
+    }
+
+    @Test
     fun `hentMeldekort - annen feilstatus gir UventetStatus`() = runTest {
         val transport = FakeHttpTransport().apply { leggIKøStatusForAlleForsøk(statusCode = 500) }
 
@@ -115,6 +126,24 @@ class ArenaMeldekortHttpClientTest {
 
         transport.mottatteKall.single().uri.toString() shouldBe
             "$baseUrl/meldekortservice/api/v2/historiskemeldekort?antallMeldeperioder=10"
+    }
+
+    @Test
+    fun `hentHistoriskeMeldekort - 204 gir null`() = runTest {
+        val transport = FakeHttpTransport().apply { leggIKøTomRespons(statusCode = 204) }
+
+        client(transport).hentHistoriskeMeldekort(fnr) shouldBe null.right()
+    }
+
+    @Test
+    fun `hentHistoriskeMeldekort - 200 med json null gir DeserializationError`() = runTest {
+        val transport = FakeHttpTransport().apply { leggIKøJson("null") }
+
+        val feil = client(transport).hentHistoriskeMeldekort(fnr)
+            .shouldBeInstanceOf<arrow.core.Either.Left<HttpKlientError>>()
+            .value
+
+        feil.shouldBeInstanceOf<HttpKlientError.DeserializationError>().body shouldBe "null"
     }
 
     @Test
